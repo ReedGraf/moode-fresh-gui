@@ -56,13 +56,22 @@ function route() {
 	}
 }
 
-// Dialogs that Settings links to
+// What Settings links to: #update-library, #clockradio, #preferences or #preferences-<section>
 function showModal(name) {
-	if (name == 'preferences') {
-		$('#menu-settings a[data-cmd="preferences"]').click();
-	} else if (name == 'clockradio') {
-		$('#menu-settings a[data-cmd="setforclockradio-m"], #configure-modal a[data-cmd="setforclockradio-m"]').first().click();
+	if (name == 'clockradio') {
+		$('#clockradio-link').click();
+	} else if (name == 'update-library') {
+		$('#menu-settings + ul a[data-cmd="update_library"]').click();
+	} else if (name.indexOf('preferences') == 0) {
+		$('#menu-settings + ul a[data-cmd="preferences"]').click();
+		$('#preferences-modal .h5').filter(function() {
+			return $(this).text().toLowerCase().replace(' ', '') == name.split('-')[1];
+		}).first().parent().addClass('active').siblings('.accordian').removeClass('active');
+	} else {
+		return;
 	}
+	// So the same link works again
+	history.replaceState(null, '', '#' + (currentView.indexOf('playback') == 0 ? 'playback' : currentView));
 }
 
 function showView(view, albumOpen = false) {
@@ -250,7 +259,7 @@ function searchAll() {
 		return '<li data-path="' + encodeHTMLEntities(song.file) + '" data-toggle="context" data-target="#context-menu-search-item">' +
 			'<span class="row-title">' + song.title + '</span><span class="row-sub">' + song.artist.join(', ') + ' – ' + song.album + '</span></li>';
 	});
-	var settings = some(SETTINGS, function(item) {return has(item.name + ' ' + item.keys);}).map(function(item) {
+	var settings = some(settingsList(), function(item) {return has(item.name + ' ' + item.keys);}).map(function(item) {
 		return '<li><a class="btn" href="' + item.url + '"><i class="fa-regular fa-sharp fa-gear"></i> ' + item.name + ' <span class="row-sub">' + item.group + '</span></a></li>';
 	});
 	var list = function(title, rows, type) {

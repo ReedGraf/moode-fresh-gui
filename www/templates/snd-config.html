@@ -6,7 +6,7 @@
 -->
 <div id="container">
 <div class="container">
-	<h1 class="snd-config">Audio</h1>
+	<h1 class="snd-config">Sound</h1>
 
 	<form class="form-horizontal" method="post">
 		<input type="hidden" name="csrf_token" value="$_csrf_token">
@@ -62,7 +62,7 @@
 					<a aria-label="Help" class="config-info-toggle" data-cmd="info-camilladsp-volume-range" href="#notarget"><i class="fa-regular fa-sharp fa-info-circle"></i></a>
 					<span id="info-camilladsp-volume-range" class="config-help-info">
 						This value represents the difference between the maximum loudness and background noise level.
-						It is used to generate the volume curve which determines the loudness at each point on the CamillaDSP volume slider and moOde volume knob.
+						It is used to generate the volume curve which determines the loudness at each point on the CamillaDSP volume slider and moOde volume slider.
 					</span>
 				</div>
 			</div>
@@ -328,7 +328,7 @@
 				<button id="btn-set-volume-step-limit" class="hide btn btn-primary btn-small config-btn-set btn-submit" type="submit" name="update_volume_step_limit" value="novalue"><i class="fa fa-solid fa-sharp fa-arrow-turn-down-left"></i></button>
 				<a aria-label="Help" class="config-info-toggle" data-cmd="info_volume_step_limit" href="#notarget"><i class="fa-regular fa-sharp fa-info-circle"></i></a>
 				<span id="info_volume_step_limit" class="config-help-info">
-					Sets the maximum amount the volume knob will advance when it's clicked ahead of its current position.
+					Sets the maximum amount the volume slider will advance when it's clicked ahead of its current position.
 				</span>
 			</div>
 
@@ -351,7 +351,7 @@
 				<button id="btn-set-volume-db-display" class="hide btn btn-primary btn-small config-btn-set btn-submit" type="submit" name="update_volume_db_display" value="novalue"><i class="fa fa-solid fa-sharp fa-arrow-turn-down-left"></i></button>
 				<a aria-label="Help" class="config-info-toggle" data-cmd="info_volume_db_display" href="#notarget"><i class="fa-regular fa-sharp fa-info-circle"></i></a>
 				<span id="info_volume_db_display" class="config-help-info">
-					Display dB volume next to the 0-100 level in the volume knob.
+					Display dB volume next to the 0-100 volume level.
                 </span>
 			</div>
 

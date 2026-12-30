@@ -42,42 +42,6 @@
 	</div>
 </div>
 
-<!-- CONFIGURE -->
-<div id="configure-modal" class="modal hide" tabindex="-1" role="dialog" aria-labelledby="configure-modal-label" aria-hidden="true">
-	<div class="modal-header"><button aria-label="Close" type="button" class="close" data-dismiss="modal">&times;</button>
-		<h3 id="configure-modal-label">Configuration settings</h3>
-	</div>
-	<div class="modal-body">
-		<div id="configure">
-			<ul>
-				<li><a href="lib-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-database"></i><br>Library</a></li>
-				<li><a href="snd-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-volume-up"></i><br>Audio</a></li>
-				<li><a href="net-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-sitemap"></i><br>Network</a></li>
-				<li><a href="sys-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-gears"></i><br>System</a></li>
-				<li><a href="ren-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-play-circle"></i><br>Renderers</a></li>
-				<li><a href="per-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-display"></i><br>Peripherals</a></li>
-				<li><a href="mpd-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-play"></i><br>MPD</a></li>
-				<li><a href="cdsp-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-square-sliders-vertical"></i><br>CamillaDSP</a></li>
-				<?php if ($_SESSION['feat_bitmask'] & FEAT_MULTIROOM) { ?>
-					<li><a href="trx-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-speakers"></i><br>Multiroom</a></li>
-				<?php } ?>
-				<?php if ($section == 'index') { ?>
-					<li class="context-menu"><a href="#notarget" class="btn btn-large" data-cmd="setforclockradio-m"><i class="fa-solid fa-sharp fa-alarm-clock"></i><br>Clock radio</a></li>
-				<?php } else { ?>
-					<li class="context-menu"><a href="#notarget" class="btn btn-large" data-cmd="setforclockradio-m" disabled onclick="return false;"><i class="fa-solid fa-sharp fa-alarm-clock"></i><br>Clock radio</a></li>
-				<?php } ?>
-				<?php if ($_SESSION['feat_bitmask'] & FEAT_INPSOURCE) { ?>
-					<li><a href="inp-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-dial"></i><br>Input select</a></li>
-				<?php } ?>
-				<li><a href="rcp-config.php" class="btn btn-large"><i class="fa-solid fa-sharp fa-album-collection"></i><br>Radio Cover+</a></li>
-			</ul>
-		</div>
-	</div>
-	<div class="modal-footer">
-		<button aria-label="Close" class="btn singleton" data-dismiss="modal">Close</button>
-	</div>
-</div>
-
 <!-- DASHBOARD -->
 <div id="dashboard-modal" class="modal hide" tabindex="-1" role="dialog" aria-labelledby="dashboard-modal-label" aria-hidden="true">
 	<div class="modal-header"><button aria-label="Close" type="button" class="close" data-dismiss="modal">&times;</button>

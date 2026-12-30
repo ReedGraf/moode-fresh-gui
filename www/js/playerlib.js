@@ -48,7 +48,8 @@ const NOTIFY_MSG_NO_USERID =
 const NOTIFY_MSG_WELCOME =
       '<b>View</b> <span class="context-menu">'
     + ' <a href="#notarget" data-cmd="quickhelp">Quick help</a></span>'
-    + ' for information on using the WebUI, configuring audio devices and setting up the Music Library.<br><br>'
+    + ' for information on using the WebUI.<br><br>'
+    + '<b>Set up</b> your audio device and Music Library in <a href="/set-config.php">Settings</a>.<br><br>'
     + '<b>Read</b> the <a href="https://moodeaudio.org/forum/forumdisplay.php?fid=17"'
     + ' class="target-blank-link" target="_blank">Release Announcement</a>'
     + ' for any special instructions or patches for this release.<br><br>'
@@ -1294,7 +1295,9 @@ function renderUIVol() {
     		if (SESSION.json['feat_bitmask'] & FEAT_UPNPSYNC) {
     			if (SESSION.json['btactive'] == '0' && SESSION.json['aplactive'] == '0' && SESSION.json['spotactive'] == '0'
                     && SESSION.json['slsvc'] == '0' && SESSION.json['paactive'] == '0' && SESSION.json['rbactive'] == '0') {
-    				if ((SESSION.json['volknob'] != MPD.json['volume']) && SESSION.json['volmute'] == '0') {
+    				// (MPD's level is not up to date yet right after a change here)
+    				if ((SESSION.json['volknob'] != MPD.json['volume']) && SESSION.json['volmute'] == '0' &&
+                        Date.now() - (GLOBAL.volLastChange || 0) >= 1500) {
     					SESSION.json['volknob'] = MPD.json['volume']
                         $.post('command/cfg-table.php?cmd=upd_cfg_system', {'volknob': SESSION.json['volknob']});
     				}
@@ -1798,6 +1801,7 @@ function renderPlayqueue(state) {
 		//console.log('renderPlayqueue():');
 		//console.log(data);
 		var output = '';
+        $('.playqueue').addClass('loaded');
         var playqueueLazy = GLOBAL.nativeLazyLoad === true ? '<img loading="lazy" src=' : '<img class="lazy-playqueue" data-original=';
         var pausedClass = state != 'play' ? ' paused' : '';
         var noNpIconClass = SESSION.json['show_npicon'] != 'None' ? '' : ' no-npicon';
@@ -3147,10 +3151,6 @@ $(document).on('click', '.context-menu a', function(e) {
             break;
         case 'setforclockradio':
         case 'setforclockradio-m':
-    		if ($(this).data('cmd') == 'setforclockradio-m') { // Called from Configuration modal
-    			$('#configure-modal').modal('toggle');
-    		}
-
     		$('#clockradio-mode span').text(SESSION.json['clkradio_mode']);
 
     		if ($(this).data('cmd') == 'setforclockradio-m') {
@@ -4283,6 +4283,7 @@ function getYIQ(color) {
 
 function setColors() {
 	document.body.style.setProperty('--themebg', themeBack);
+	document.body.style.setProperty('--themesolid', 'rgb(' + THEME.json[SESSION.json['themename']]['bg_color'] + ')');
 	var yiqBool = getYIQ(themeBack) > 127 ? true : false;
 
 	/*DELETEif (currentView.indexOf('playback') !== -1 && SESSION.json['adaptive'] == 'Yes') {

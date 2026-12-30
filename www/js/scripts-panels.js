@@ -32,9 +32,6 @@ jQuery(document).ready(function($) { 'use strict';
 
     GLOBAL.scriptSection = 'panels';
 
-	$('#config-back, #config-home').hide();
-	$('#config-tabs').css('display', 'none');
-
     // NOTE: This is a workaround for the time knob progress slider not updating correctly when the window is hidden
     document.addEventListener("visibilitychange", visChange);
     function visChange() {
@@ -62,17 +59,6 @@ jQuery(document).ready(function($) { 'use strict';
 
 	// Store device pixel ratio
     $.post('command/cfg-table.php?cmd=upd_cfg_system', {'library_pixelratio': window.devicePixelRatio});
-
-	// Store scrollbar width (it will be 0 for overlay scrollbars and > 0 for always on scrollbars
-	var hiddenDiv = $("<div style='position:absolute; top:-10000px; left:-10000px; width:100px; height:100px; overflow:scroll;'></div>").appendTo("body");
-	GLOBAL.sbw = hiddenDiv[0].offsetWidth - hiddenDiv[0].clientWidth;
-	$("body").get(0).style.setProperty("--sbw", GLOBAL.sbw + 'px');
-    //console.log(hiddenDiv.width() - hiddenDiv[0].clientWidth + 'px');
-
-    // Enable custom scroll bars unless overlay scroll bars are enabled on the platform (scroll bar width sbw = 0)
-    if (GLOBAL.sbw) {
-        $('body').addClass('custom-scrollbars');
-    }
 
     // Only show Prefs transparency options if alphablend != 1.00
     var target = document.querySelector('#alpha-blend span');

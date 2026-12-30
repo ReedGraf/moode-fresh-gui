@@ -148,7 +148,7 @@
 		<a data-nav="radio" href="<?php echo $navBase; ?>#radio"><i class="fa-solid fa-sharp fa-radio"></i><span>Radio</span></a>
 		<a data-nav="playlist" href="<?php echo $navBase; ?>#playlist"><i class="fa-solid fa-sharp fa-list-music"></i><span>Playlists</span></a>
 		<a data-nav="search" href="<?php echo $navBase; ?>#search"><i class="fa-solid fa-sharp fa-magnifying-glass"></i><span>Search</span></a>
-		<a data-nav="settings" href="/settings.php"<?php echo $section == 'index' ? '' : ' class="active" aria-current="page"'; ?>><i class="fa-solid fa-sharp fa-gear"></i><span>Settings</span></a>
+		<a data-nav="settings" href="/set-config.php"<?php echo $section == 'index' ? '' : ' class="active" aria-current="page"'; ?>><i class="fa-solid fa-sharp fa-gear"></i><span>Settings</span></a>
 	</nav>
 
 	<!-- INPUT SOURCE INDICATOR -->
@@ -174,7 +174,7 @@
 		</div>
 		<?php } else { ?>
 		<a id="config-back" class="btn" href="<?php echo $_SESSION['config_back_link'] ?>"><i class="fa-regular fa-sharp fa-arrow-left"></i><span>Back</span></a>
-		<h1 id="view-title">Settings</h1>
+		<h1 id="view-title"><a href="/set-config.php">Settings</a></h1>
 		<?php } ?>
 
 		<div id="header-icons">
@@ -218,8 +218,8 @@
 			<ul class="dropdown-menu" role="menu" aria-labelledby="menu-settings">
 				<li id="menu-header-player-name" class="context-menu menu-separator"><a href="#notarget" data-cmd="player_info"><?php echo $_SESSION['browsertitle']; ?></a></li>
 				<?php if ($section == 'index') { ?>
-					<li><a href="#configure-modal" data-toggle="modal"><i class="fa-solid fa-sharp fa-gear-complex sx"></i>Configure</a></li>
 					<li class="context-menu menu-separator"><a href="#notarget" data-cmd="preferences"><i class="fa-solid fa-sharp fa-pen sx"></i>Preferences</a></li>
+					<li class="context-menu"><a id="clockradio-link" href="#notarget" data-cmd="setforclockradio-m"><i class="fa-solid fa-sharp fa-alarm-clock sx"></i>Clock radio</a></li>
 					<li class="context-menu"><a href="#notarget" data-cmd="update_library"><i class="fa-solid fa-sharp fa-sync sx"></i>Update library</a></li>
 					<li id="dashboard-menu-item"><a href="javascript:$('#dashboard-modal .modal-body').load('dashboard.php',function(e){$('#dashboard-modal').modal('show');}); void 0"><i class="fa-solid fa-sharp fa-grid sx"></i>Dashboard</a></li>
 					<?php if ($_SESSION['camilladsp'] != "off") {?>
@@ -232,7 +232,6 @@
 					<li class="menu-separator"><a href="javascript:location.reload(true); void 0"><i class="fa-solid fa-sharp fa-redo sx"></i>Refresh</a></li>
 					<li><a href="#power-modal" data-toggle="modal"><i class="fa-solid fa-sharp fa-power-off sx"></i>Power</a></li>
 				<?php } else { ?>
-					<li class="context-menu menu-separator"><a href="#configure-modal" data-toggle="modal"><i class="fa-solid fa-sharp fa-gear-complex sx"></i>Configure</a></li>
 					<li><a href="javascript:audioInfoPlayback()"><i class="fa-solid fa-sharp fa-music sx"></i>Audio info</a></li>
 					<li id="sysinfo-menu-item"><a href="javascript:$('#sysinfo-modal .modal-body').load('sysinfo.php',function(e){$('#sysinfo-modal').modal('show');}); void 0"><i class="fa-solid fa-sharp fa-file-alt sx"></i>System info</a></li>
 					<li class="context-menu"><a href="#notarget" data-cmd="quickhelp"><i class="fa-solid fa-sharp fa-info sx"></i>Quick help</a></li>

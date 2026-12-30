@@ -905,7 +905,7 @@ INSERT INTO cfg_system (id, param, value) VALUES (25, 'clkradio_action', 'None')
 INSERT INTO cfg_system (id, param, value) VALUES (26, 'playhist', 'No');
 INSERT INTO cfg_system (id, param, value) VALUES (27, 'dsi_port', '1');
 INSERT INTO cfg_system (id, param, value) VALUES (28, 'library_utf8rep', 'No');
-INSERT INTO cfg_system (id, param, value) VALUES (29, 'current_view', 'playback,folder');
+INSERT INTO cfg_system (id, param, value) VALUES (29, 'current_view', 'playback,home');
 INSERT INTO cfg_system (id, param, value) VALUES (30, 'timecountup', '0');
 INSERT INTO cfg_system (id, param, value) VALUES (31, 'accent_color', 'Carrot');
 INSERT INTO cfg_system (id, param, value) VALUES (32, 'volknob', '0');

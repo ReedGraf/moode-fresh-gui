@@ -12,18 +12,6 @@ jQuery(document).ready(function($){ 'use strict';
 
     GLOBAL.scriptSection = 'configs';
 
-	$('#config-tabs').css('display', 'flex');
-	$('#panel-header').css('margin-top', '.5em');
-	$('#panel-footer').css('display', 'none');
-	$('#menu-settings').css('top', 'calc(env(safe-area-inset-top))');
-    $('.dropdown-menu > li > a').css('color', 'var(--config-text-color)');
-
-    // For ultra-wide screens
-    if ($('.container').css('margin-right') != '0px') {
-        $('#panel-header').css('margin-right', '25vw');
-        $('#panel-header').css('margin-left', '25vw');
-    }
-
 	// Compensate for Android popup kbd changing the viewport, also for notch phones
 	$("meta[name=viewport]").attr("content", "height=" + $(window).height() + ", width=" + $(window).width() + ", initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover");
 	// Store device pixel ratio
@@ -36,8 +24,7 @@ jQuery(document).ready(function($){ 'use strict';
         NETWORK.json = data['cfg_network'];
         SSID.json = data['cfg_ssid'];
 
-        $('#config-back, #config-home').show();
-    	UI.mobile = $(window).width() < 480 ? true : false; /* mobile-ish */
+    	UI.mobile = window.matchMedia(MOBILE_QUERY).matches;
     	setFontSize();
 
     	var tempOp = themeOp;
@@ -52,30 +39,12 @@ jQuery(document).ready(function($){ 'use strict';
     	themeMback = 'rgba(' + THEME.json[SESSION.json['themename']]['bg_color'] + ',' + themeOp +')';
     	accentColor = themeToColors(SESSION.json['accent_color']);
     	document.body.style.setProperty('--themetext', themeMcolor);
+    	setColors();
     	var radio1 = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30'><circle fill='%23" + accentColor.substr(1) + "' cx='14' cy='14.5' r='11.5'/></svg>";
     	var test = getCSSRule('.toggle .toggle-radio');
     	test.style.backgroundImage='url("' + radio1 + '")';
 
-        $('.modal-footer .btn').css('background-color', 'rgba(128,128,128,.35)');
-
-    	if ($('.lib-config').length) {
-    		$('#lib-config-btn').addClass('active');
-    	}
-    	else if ($('.snd-config').length) {
-    		$('#snd-config-btn').addClass('active');
-    	}
-    	else if ($('.net-config').length) {
-    		$('#net-config-btn').addClass('active');
-    	}
-    	else if ($('.sys-config').length) {
-    		$('#sys-config-btn').addClass('active');
-    	}
-        else if ($('.ren-config').length) {
-    		$('#ren-config-btn').addClass('active');
-    	}
-        else if ($('.per-config').length) {
-    		$('#per-config-btn').addClass('active');
-    	}
+        renderSettings();
 
         // Setup pines notify
         $.pnotify.defaults.history = false;
@@ -102,14 +71,6 @@ jQuery(document).ready(function($){ 'use strict';
 	//
 	// EVENT HANDLERS
 	//
-
-	// Back button on header
-	$('#config-back a').click(function() {
-        // When returning to panels hide the config tabs
-		if ($(this).attr('href') == '/index.php') {
-			$('#config-tabs').hide();
-		}
-	});
 
 	// Display spinner when form submitted
 	$('.btn-submit').click(function() {

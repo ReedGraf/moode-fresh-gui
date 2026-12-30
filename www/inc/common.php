@@ -600,8 +600,10 @@ function storeBackLink($section, $tpl) {
 		$_SESSION['config_back_link'] = '/snd-config.php#alsa-options';
 	} else if ($tpl == 'cdsp-config.html') {
 		$_SESSION['config_back_link'] = $_SESSION['alt_back_link'];
-	} else if (in_array($section, $rootConfigs)) {
+	} else if ($section == 'set-config') {
 		$_SESSION['config_back_link'] = '/index.php';
+	} else if (in_array($section, $rootConfigs)) {
+		$_SESSION['config_back_link'] = '/set-config.php';
 	} else if (stripos($_SERVER['HTTP_REFERER'], $section) === false) {
 		$_SESSION['config_back_link'] = $refererLink;
 	} else {
