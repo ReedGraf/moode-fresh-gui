@@ -94,7 +94,7 @@ body.player :focus-visible, body.settings #shell-nav :focus-visible {outline:2px
 .range::-moz-range-track {height:4px;border-radius:2px;background:color-mix(in srgb, var(--ink) 28%, transparent);}
 .range::-moz-range-progress {height:4px;border-radius:2px;background:var(--accent);}
 .range::-moz-range-thumb {width:16px;height:16px;border:none;border-radius:50%;background:var(--accent);box-shadow:none;}
-.range:disabled {cursor:default;border:none;background:none;}
+.range:disabled {cursor:default;border:none !important;background:none !important;}
 .range:disabled::-webkit-slider-thumb {visibility:hidden;}
 .range:disabled::-moz-range-thumb {visibility:hidden;}
 
@@ -549,7 +549,6 @@ li.active .pll1 {font-weight:700;color:var(--accent);}
 .cv-playqueue .playqueue-action {display:none;}
 
 /* Volume popup of the input source overlay */
-#volume-popup .volume-ctl {position:fixed;top:45%;left:50%;transform:translateX(-50%);width:min(80vw, 30rem);color:var(--ink);font-size:1.2rem;}
 
 /* CoverView covers everything. The player bar is optional (body.cvpb), without the track info. */
 body.cv #screen-saver {position:fixed;inset:0;z-index:20;}
@@ -566,6 +565,15 @@ body.cvpb:not(.cvwide) #ss-coverart-url img {width:min(75vh, 100vh - 18rem);}
 @media (prefers-reduced-motion:reduce) {
 	* {animation-duration:.01ms !important;transition-duration:.01ms !important;}
 }
+
+/*
+// Dialogs
+*/
+#volume-popup.in {inset:0;width:auto;height:auto;max-height:none;margin:0;transform:none;display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:2rem;}
+#volume-popup .volume-ctl {width:min(90vw, 32rem);color:var(--ink);font-size:1.2rem;}
+#volume-popup .range {background:none;border:none;}
+#volume-popup .modal-footer {width:12rem;}
+#add-to-playlist-modal ul {margin-left:0;list-style:none;}
 
 /*
 // Settings

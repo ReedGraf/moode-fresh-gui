@@ -158,9 +158,20 @@ function renderSettings() {
 	showMenu();
 	$(window).on('hashchange', showMenu);
 
-	// The ids did not exist when the browser looked for them
-	var target = document.getElementById(location.hash.slice(1));
-	if (target) {
-		target.scrollIntoView();
-	}
+	// Stay at the same place when a setting is saved, the whole page is sent
+	$('.container form').on('submit', function() {
+		sessionStorage.setItem('settingsPlace', location.pathname + ' ' + $('#container').scrollTop());
+	});
+	var place = (sessionStorage.getItem('settingsPlace') || '').split(' ');
+	sessionStorage.removeItem('settingsPlace');
+
+	document.fonts.ready.then(function() {
+		// The section ids did not exist when the browser looked for them
+		var target = document.getElementById(location.hash.slice(1));
+		if (place[0] == location.pathname) {
+			$('#container').scrollTop(place[1]);
+		} else if (target) {
+			target.scrollIntoView();
+		}
+	});
 }

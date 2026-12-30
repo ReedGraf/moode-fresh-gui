@@ -53,7 +53,6 @@ body {
 	/* Notifications */
 	.ui-pnotify {font-size:1.25rem;}
 	.ui-pnotify-welcome {top:10%!important;}
-	#volume-popup .modal-footer button {width:40%;}
 	.container-playback {padding: 0;}
 	.btn .btn-cmd .btn-toggle {font-size:.75em;}
 	.volume-popup-btn {

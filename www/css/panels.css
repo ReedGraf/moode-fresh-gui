@@ -227,8 +227,6 @@ body.rmwide #renderer-oformat.ss-npicon:before {
 .btn-save-queue-to-playlist:hover {background:var(--btnshade2);}
 #time{position:relative;}
 #time {visibility:hidden;}
-#volume-popup .modal-footer {position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10vh);width:inherit;border:none;}
-#volume-popup .modal-footer button {width:20%;color:var(--adapttext);left:calc(50% - 1vw);transform:translate(-50%);position:fixed;font-size:1.2rem;z-index:10001;}
 #inpsrctick {height:25vw;width:25vw;padding:2em;}
 #cover-options {display:none;}
 #choose-bgimage,
