@@ -41,11 +41,12 @@
 	<link href="css/fa-sharp-regular.css" rel="stylesheet">
 	<link href="css/fa-sharp-solid.css" rel="stylesheet">
 	<link href="css/fa-solid.css" rel="stylesheet">
-	<<!--link href="css/fa-thin.css" rel="stylesheet"-->
+	<!--link href="css/fa-thin.css" rel="stylesheet"-->
 	<link href="css/panels.css" rel="stylesheet">
 	<link href="css/configs.css" rel="stylesheet">
 	<link href="css/moode.css" rel="stylesheet">
 	<link href="css/media.css" rel="stylesheet">
+	<link href="css/shell.css" rel="stylesheet">
 	<link href="css/osk.css" rel="stylesheet">
 	<link href="css/analog-clock.css" rel="stylesheet">
 	<!-- endbuild -->
@@ -59,6 +60,7 @@
 	<script src="js/notify.js" defer></script>
 	<script src="js/html-entities.js" defer></script>
 	<script src="js/playerlib.js" defer></script>
+	<script src="js/settings-index.js" defer></script>
 	<script src="js/links.js" defer></script>
 	<script src="js/osk.js" defer></script>
 	<script src="js/analog-clock.js" defer></script>
@@ -73,17 +75,12 @@
 	<!--removeIf(GENINDEXDEV)-->
 	<?php if ($section == 'index') { ?>
 	<!--endRemoveIf(GENINDEXDEV)-->
-		<!-- build:css css/main.min.css -->
-		<link href="css/jquery.countdown.css" rel="stylesheet">
-		<!-- endbuild -->
 		<!-- build:js js/main.min.js defer -->
-		<script src="js/jquery.countdown.js" defer></script>
 		<script src="js/jquery.scrollTo.js" defer></script>
-		<script src="js/jquery.touchSwipe.js" defer></script>
 		<script src="js/jquery.lazyload.js" defer></script>
 		<script src="js/jquery.md5.js" defer></script>
-		<script src="js/jquery.knob.js" defer></script>
 		<script src="js/bootstrap-contextmenu.js" defer></script>
+		<script src="js/shell.js" defer></script>
 		<script src="js/scripts-library.js" defer></script>
 		<script src="js/scripts-panels.js" defer></script>
 		<script src="js/radio-browser.js" defer></script>
@@ -132,7 +129,7 @@
 
 
 <!--DELETE:body onorientationchange="javascript:location.reload(true); void 0;"-->
-<body>
+<body class="<?php echo $section == 'index' ? 'player' : 'settings'; ?>">
 	<!-- SPLASH SCREEN -->
 	<div id="splash">
 		<div>moOde</div>
@@ -141,6 +138,18 @@
 	<!-- ALBUM COVER BACKDROP -->
 	<div aria-label="Album Cover Backdrop" id="cover-backdrop"></div>
 	<div id="context-backdrop"></div>
+
+	<!-- MAIN NAVIGATION -->
+	<?php $navBase = $section == 'index' ? '' : '/index.php'; ?>
+	<nav id="shell-nav" aria-label="Main">
+		<a class="shell-brand" href="<?php echo $navBase; ?>#home" tabindex="-1" aria-hidden="true">moOde</a>
+		<a data-nav="home" href="<?php echo $navBase; ?>#home"><i class="fa-solid fa-sharp fa-house"></i><span>Home</span></a>
+		<a data-nav="library" href="<?php echo $navBase; ?>#library"><i class="fa-solid fa-sharp fa-album-collection"></i><span>Library</span></a>
+		<a data-nav="radio" href="<?php echo $navBase; ?>#radio"><i class="fa-solid fa-sharp fa-radio"></i><span>Radio</span></a>
+		<a data-nav="playlist" href="<?php echo $navBase; ?>#playlist"><i class="fa-solid fa-sharp fa-list-music"></i><span>Playlists</span></a>
+		<a data-nav="search" href="<?php echo $navBase; ?>#search"><i class="fa-solid fa-sharp fa-magnifying-glass"></i><span>Search</span></a>
+		<a data-nav="settings" href="/settings.php"<?php echo $section == 'index' ? '' : ' class="active" aria-current="page"'; ?>><i class="fa-solid fa-sharp fa-gear"></i><span>Settings</span></a>
+	</nav>
 
 	<!-- INPUT SOURCE INDICATOR -->
 	<div id="inpsrc-indicator" class="inpsrc">
@@ -155,26 +164,20 @@
 	</div>
 
 	<!-- HEADER -->
-	<div id="panel-header" class="ui-header ui-bar-f ui-header-fixed slidedown" data-position="fixed" data-role="header" role="banner">
-		<div aria-label="Switch to Playbar" id="playback-switch"><div></div></div>
-
-		<div id="config-back">
-			<a aria-label="Back" href="<?php echo $_SESSION['config_back_link'] ?>"><i class="fa-regular fa-sharp fa-angle-left"></i></a>
+	<div id="panel-header" role="banner">
+		<?php if ($section == 'index') { ?>
+		<h1 id="view-title"></h1>
+		<div id="lib-tabs" class="tabs" role="tablist" aria-label="Library views">
+			<a class="album-view-btn" role="tab" href="#album">Albums</a>
+			<a class="tag-view-btn" role="tab" href="#tag">Artists</a>
+			<a class="folder-view-btn" role="tab" href="#folder">Folders</a>
 		</div>
-		<div id="config-home">
-			<a aria-label="Home" href="/index.php"><i class="fa-solid fa-sharp fa-home"></i></a>
-		</div>
+		<?php } else { ?>
+		<a id="config-back" class="btn" href="<?php echo $_SESSION['config_back_link'] ?>"><i class="fa-regular fa-sharp fa-arrow-left"></i><span>Back</span></a>
+		<h1 id="view-title">Settings</h1>
+		<?php } ?>
 
-		<div id="config-tabs" class="viewswitch-cfgs hide">
-			<a id="lib-config-btn" class="btn" href="lib-config.php"><span>Library</span><i class="fa-solid fa-sharp fa-database"></i></a>
-			<a id="snd-config-btn" class="btn" href="snd-config.php"><span>Audio</span><i class="fa-solid fa-sharp fa-volume-up"></i></a>
-			<a id="net-config-btn" class="btn" href="net-config.php"><span>Network</span><i class="fa-solid fa-sharp fa-sitemap"></i></a>
-			<a id="sys-config-btn" class="btn" href="sys-config.php"><span>System</span><i class="fa-solid fa-sharp fa-gears"></i></a>
-			<a id="ren-config-btn" class="btn" href="ren-config.php"><span>Renderers</span><i class="fa-solid fa-sharp fa-play-circle"></i></a>
-			<a id="per-config-btn" class="btn" href="per-config.php"><span>Peripherals</span><i class="fa-solid fa-sharp fa-display"></i></a>
-		</div>
-
-		<div id="library-header"></div>
+		<div id="header-icons">
 		<div id="multiroom-sender" class="context-menu"><a class="btn" href="#notarget" data-cmd="multiroom_rx_modal"><i class="fa-solid fa-sharp fa-speakers"></i></a></div>
 
 		<?php
@@ -207,9 +210,11 @@
 		<div aria-label="Update notification" id="updater-notification"><a class="btn" href="#notarget"><i class="fa-solid fa-sharp fa-info-circle"></i></a></div>
 		<div aria-label="Busy" class="busy-spinner"><svg xmlns='http://www.w3.org/2000/svg' width='42' height='42' viewBox='0 0 42 42' stroke='#fff'><g fill='none' fill-rule='evenodd'><g transform='translate(3 3)' stroke-width='4'><circle stroke-opacity='.35' cx='18' cy='18' r='18'/><path d='M36 18c0-9.94-8.06-18-18-18'><animateTransform attributeName='transform' type='rotate' from='0 18 18' to='360 18 18' dur='1s' repeatCount='indefinite'/></path></g></g></svg></div>
 
+		<i aria-label="Clock radio on" id="clockradio-icon" class="fa-solid fa-sharp fa-alarm-clock clockradio-off"></i>
+
 		<!-- MAIN MENU -->
 		<div class="dropdown">
-			<a aria-label="Menu" class="dropdown-toggle btn target-blank-link" id="menu-settings" role="button" data-toggle="dropdown" data-target="#" href="#notarget"><div id="mblur">mm</div><div id="mbrand">m</div></a>
+			<a aria-label="Menu" class="dropdown-toggle btn target-blank-link" id="menu-settings" role="button" data-toggle="dropdown" data-target="#" href="#notarget"><i class="fa-regular fa-sharp fa-ellipsis-vertical"></i></a>
 			<ul class="dropdown-menu" role="menu" aria-labelledby="menu-settings">
 				<li id="menu-header-player-name" class="context-menu menu-separator"><a href="#notarget" data-cmd="player_info"><?php echo $_SESSION['browsertitle']; ?></a></li>
 				<?php if ($section == 'index') { ?>
@@ -238,58 +243,52 @@
 				<?php } ?>
 			</ul>
 		</div>
-		<div class="panel-header">
-			<span aria-label="Clock Radio" id="clockradio-icon" class="clockradio-off">•</span>
 		</div>
 	</div>
 
-	<!-- PLAYBAR -->
-	<div id="panel-footer" class="btn-group btn-list ui-footer ui-bar-f ui-footer-fixed slidedown" data-position="fixed" data-role="footer" role="banner">
+	<!-- PLAYBAR: one set of playback controls, it grows when Now Playing is open (body.np) -->
+	<?php if ($section == 'index') { ?>
+	<div id="panel-footer" role="region" aria-label="Player">
 		<div id="playbar">
-			<div aria-label="Cover" id="playbar-cover"></div>
-			<div aria-label="First use help" id="playbar-firstuse-help"><div></div></div>
-			<div aria-label="Switch to Playback" id="playbar-switch"><div></div></div>
-			<div id="playbar-controls">
-				<button aria-label="Previous" class="btn btn-cmd prev"><i class="fa-solid fa-sharp fa-step-backward"></i></button>
-				<button aria-label="Play / Pause" class="btn btn-cmd play"><i class="fa-solid fa-sharp fa-play"></i></button>
-				<button aria-label="Next" class="btn btn-cmd next"><i class="fa-solid fa-sharp fa-step-forward"></i></button>
+			<div id="playbar-info">
+				<a id="playbar-switch" href="#playback" aria-label="Open Now Playing">
+					<span id="playbar-cover"></span>
+					<span id="playbar-title">
+						<span id="playbar-currentsong"></span>
+						<span id="playbar-currentalbum"></span>
+					</span>
+				</a>
 			</div>
-			<div id="playbar-title">
-				<div id="playbar-currentsong"></div>
-				<div id="playbar-title-line-2">
-					<span id="playbar-currentalbum"></span>
-				</div>
-				<div id="playbar-mtime">
-					<div id="playbar-mcount"></div>
-					<div id="playbar-mtotal"></div>
-				</div>
+			<div id="playbar-controls">
+				<button class="btn btn-toggle random" data-cmd="random" aria-label="Shuffle"><i class="fa-regular fa-sharp fa-shuffle"></i></button>
+				<button class="btn prev" aria-label="Previous"><i class="fa-solid fa-sharp fa-backward-step"></i></button>
+				<button class="btn play" aria-label="Play or pause"><i class="fa-solid fa-sharp fa-play"></i></button>
+				<button class="btn next" aria-label="Next"><i class="fa-solid fa-sharp fa-forward-step"></i></button>
+				<button class="btn btn-toggle repeat" data-cmd="repeat" aria-label="Repeat queue"><i class="fa-regular fa-sharp fa-repeat"></i></button>
 			</div>
 			<div id="playbar-timeline">
-				<div class="timeline-bg"></div>
-				<div class="timeline-progress"><div class="inner-progress"></div></div>
-				<div class="timeline-thm">
-					<input aria-label="Timeline" id="playbar-timetrack" type="range" min="0" max="1000" value="0" step="1">
-				</div>
-				<div id="playbar-time">
-					<div id="playbar-countdown"></div>
-					<span id="playbar-div">&nbsp;/&nbsp;</span>
-					<div id="playbar-total"></div>
-				</div>
+				<button id="playbar-countdown" class="btn" aria-label="Switch between time played and time left">00:00</button>
+				<input id="timetrack" class="range" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in track">
+				<span id="playbar-live">Live</span>
+				<span id="playbar-total"></span>
 			</div>
 			<div id="playbar-toggles">
-				<button class="btn playback-context-menu" data-toggle="context" data-target="#context-menu-playback" class="btn btn-cmd" aria-label="Context Menu"><i class="fa-regular fa-sharp fa-ellipsis-h"></i></button>
-				<button class="btn btn-cmd btn-toggle random" data-cmd="random" aria-label="Random"><i class="fa-regular fa-sharp fa-random"></i></button>
-				<button class="btn btn-cmd btn-toggle hide" id="cv-playqueue-btn" aria-label="Queue"><i class="fa-regular fa-sharp fa-list"></i></button>
-				<button class="btn btn-cmd coverview" aria-label="Cover View"><i class="fa-regular fa-sharp fa-tv"></i></button>
-				<button class="btn volume-popup-btn" id="playbar-volume-popup-btn" data-toggle="modal" aria-label="Volume">
-					<i class="fa-solid fa-sharp fa-volume-off"></i>
-					<span class="mpd-volume-level"></span>
-				</button>
-				<button class="btn btn-cmd hide" id="random-album" aria-label="Random Album"><i class="fa-regular fa-sharp fa-dot-circle"></i></button>
-				<button class="btn btn-cmd add-item-to-favorites hide" aria-label="Add To Favorites"><i class="fa-regular fa-sharp fa-heart"></i></button>
+				<button class="btn add-item-to-favorites" aria-label="Add to favorites"><i class="fa-regular fa-sharp fa-heart"></i><span>Favorite</span></button>
+				<button class="btn ralbum" aria-label="Random album"><i class="fa-regular fa-sharp fa-dice"></i><span>Random album</span></button>
+				<button class="btn coverview" aria-label="Full screen cover"><i class="fa-regular fa-sharp fa-tv"></i><span>Cover view</span></button>
+				<button class="btn playback-context-menu" data-toggle="context" data-target="#context-menu-playback" aria-label="More playback options"><i class="fa-regular fa-sharp fa-ellipsis"></i><span>More</span></button>
+				<button class="btn" id="queue-btn" aria-label="Queue"><i class="fa-regular fa-sharp fa-list-ol"></i><span>Queue</span></button>
+			</div>
+			<div class="volume-ctl">
+				<button class="btn volume-mute" aria-label="Mute"><i class="fa-solid fa-sharp fa-volume"></i></button>
+				<button class="btn volume-step" data-step="-1" aria-label="Volume down"><i class="fa-regular fa-sharp fa-minus"></i></button>
+				<input class="range volume-slider" type="range" min="0" max="100" value="0" step="1" aria-label="Volume">
+				<button class="btn volume-step" data-step="1" aria-label="Volume up"><i class="fa-regular fa-sharp fa-plus"></i></button>
+				<span class="volume-text"><span class="volume-level"></span><span class="volume-display-db"></span></span>
 			</div>
 		</div>
 	</div>
+	<?php } ?>
 
 	<!-- COVERVIEW QUEUE -->
 	<div id="cv-playqueue">

@@ -15,6 +15,7 @@ var LIB = {
 };
 
 var allGenres = [];
+var allArtists = [];
 var allAlbums = [];
 var allSongs = [];
 var allAlbumCovers = [];
@@ -105,6 +106,8 @@ function loadLibrary() {
 		renderLibrary(data);
 		if (currentView == 'album' || currentView == 'tag') {
             setLibMenuAndHeader();
+        } else if (currentView == 'home') {
+            renderHome();
         }
         if (SESSION.json['lib_scope'] == 'recent') {
             $('.view-recents').click();
@@ -248,6 +251,8 @@ function groupLib(fullLib) {
     allGenres.sort(function(a, b) {
         return collator.compare(removeArticles(a), removeArticles(b));
     });
+
+	allArtists = Object.values(allSongs.reduce(reduceArtists, {})).map(function(group){ return group.artist; });
 
 	allAlbums = Object.values(allSongs.reduce(reduceAlbums, {})).map(function(albumTracks){
 		var file = findAlbumProp(albumTracks, 'file');
@@ -906,16 +911,18 @@ var renderSongs = function(albumPos) {
             $('#songsList, #lib-collection-stats').html('');
             $('#lib-coverart-img a, .cover-menu').attr('data-target', '#');
         } else {
+            $('#lib-album-title').html(filteredAlbums[UI.libPos[0]].album);
+            $('#lib-album-artist').html(artist);
     		$('#lib-collection-stats').html(
                 formatNumCommas(filteredSongs.length)
-				+ ' Tracks '
+				+ (filteredSongs.length == 1 ? ' track, ' : ' tracks, ')
                 + formatLibTotalTime(LIB.totalTime)
-                + '<span id="lib-collection-stats-ellipsis"><i class="fa-regular fa-sharp fa-ellipsis-h"></i></span>'
             );
         }
 	} else {
 		var album = LIB.filters.genres.length ? LIB.filters.genres : (LIB.filters.artists.length ? LIB.filters.artists : 'Music Library');
 		var artist = LIB.filters.genres.length ? LIB.filters.artists : '';
+        $('#lib-album-title, #lib-album-artist').html('');
 
         if (LIB.filters.artists.length > 0) {
             var artistName = LIB.filters.artists.length == 1 ? LIB.filters.artists[0] : 'Multiple Artists Selected';
@@ -949,9 +956,8 @@ var renderSongs = function(albumPos) {
 			artistStr
             + formatNumCommas(filteredAlbums.length) + ' Albums '
             + formatNumCommas(filteredSongs.length) + ' Tracks'
-            +  '<br>'
+            + '<br>'
             + formatLibTotalTime(LIB.totalTime)
-            + '<span id="lib-collection-stats-ellipsis"><i class="fa-regular fa-sharp fa-ellipsis-h"></i></span>'
         );
 	}
 }
@@ -964,9 +970,41 @@ function captureLibSelection() {
 		genres: LIB.filters.genres.slice(),
 		artists: LIB.filters.artists.slice(),
 		albums: LIB.filters.albums.slice(),
-		tracksShown: $('#bottom-row').css('display') == 'flex', // Album view
 		file: (idx >= 0 && filteredSongs[idx]) ? filteredSongs[idx].file : null
 	};
+}
+
+// Select an album in both album lists and list its tracks. Returns false if the current filters hide it.
+function selectAlbum(key) {
+	var albumPos = filteredAlbums.map(function(e) {return e.key;}).indexOf(key);
+	if (albumPos == -1) {
+		return false;
+	}
+	$('#albumsList .lib-entry, #albumcovers .lib-entry').removeClass('active');
+	LIB.albumClicked = true;
+	UI.libPos[0] = albumPos;
+	UI.libPos[1] = filteredAlbumCovers.map(function(e) {return e.key;}).indexOf(key);
+	storeLibPos(UI.libPos);
+	$('#albumsList .lib-entry').eq(UI.libPos[0]).addClass('active');
+	$('#albumcovers .lib-entry').eq(UI.libPos[1]).addClass('active');
+	clickedLibItem({}, key, LIB.filters.albums, renderSongs);
+	return true;
+}
+
+// Clear every selection and filter so the whole collection is listed
+function clearLibSelection() {
+	LIB.filters.genres.length = 0;
+	LIB.filters.artists.length = 0;
+	LIB.filters.albums.length = 0;
+	LIB.artistClicked = false;
+	LIB.albumClicked = false;
+	LIB.recentlyAddedClicked = false;
+	GLOBAL.musicScope = 'all';
+	$('#lib-album-filter').val('');
+	$('#search-reset-library').hide();
+	UI.libPos.fill(-2);
+	filterLib();
+	renderGenres();
 }
 
 function restoreLibSelection(sel) {
@@ -1002,18 +1040,8 @@ function restoreLibSelection(sel) {
 				}
 				else {
 					// Not a simulated click: a cover click also runs the one-touch action, which may start playback
-					LIB.albumClicked = true;
-					UI.libPos[0] = albumPos;
-					UI.libPos[1] = coverPos;
-					$('#albumcovers .lib-entry').eq(coverPos).addClass('active');
-					$('#tracklist-toggle').show();
-					clickedLibItem({}, sel.albums[0], LIB.filters.albums, renderSongs);
-					if (sel.tracksShown) {
-						showHideTracks(true); // Also scrolls to the selected album
-					}
-					else {
-						customScroll('albumcovers', coverPos, 200);
-					}
+					selectAlbum(sel.albums[0]);
+					customScroll('albumcovers', coverPos, 200);
 				}
 				// Select the track again
 				if (sel.file) {
@@ -1028,9 +1056,9 @@ function restoreLibSelection(sel) {
 	catch (err) {
 		console.error('restoreLibSelection:', err);
 	}
-	// Album view: close the track list if there is no selected album to show tracks for
-	if (currentView == 'album' && LIB.filters.albums.length == 0 && $('#bottom-row').css('display') == 'flex') {
-		showHideTracks(false);
+	// Album view: close the album page if there is no selected album to show tracks for
+	if (LIB.filters.albums.length == 0 && $('#library-panel').hasClass('album-open')) {
+		location.hash = 'album';
 	}
 	storeLibPos(UI.libPos);
 	setLibMenuAndHeader();
@@ -1056,7 +1084,6 @@ $('#genreheader, #library-header').on('click', function(e) {
 		LIB.filters.albums.length = 0;
 		LIB.artistClicked = false;
         LIB.albumClicked = false;
-        $('#tracklist-toggle').html('<i class="fa-regular fa-sharp fa-list sx"></i> Show tracks');
         if ($('#lib-album-filter').val() != '') {
             $('#search-reset-library').show();
         }
@@ -1067,11 +1094,11 @@ $('#genreheader, #library-header').on('click', function(e) {
 		if (GLOBAL.musicScope == 'recent' && $(this).is('#library-header')) {
 			GLOBAL.musicScope = 'all';
 		}
-		if (currentView == 'album') {
-			$('#albumcovers .lib-entry').removeClass('active');
-			$('#bottom-row').css('display', '');
-			$('#lib-albumcover').css('height', '100%');
+		$('#albumcovers .lib-entry').removeClass('active');
+		if ($('#library-panel').hasClass('album-open')) {
+			location.hash = 'album';
 		}
+		showColumn(this.id == 'genreheader' ? 'genres' : 'artists');
 		setLibMenuAndHeader();
 	}
 	else if (currentView == 'radio') {
@@ -1096,6 +1123,7 @@ $('#artistheader').on('click', '.lib-heading', function(e) {
 	storeLibPos(UI.libPos);
 	clickedLibItem(e, undefined, LIB.filters.artists, renderArtists);
     setLibMenuAndHeader();
+    showColumn('artists');
 });
 
 // Click album or album cover header
@@ -1106,6 +1134,7 @@ $('#albumheader').on('click', '.lib-heading', function(e) {
     UI.libPos[1] = -2;
 	clickedLibItem(e, undefined, LIB.filters.albums, renderAlbums);
 	storeLibPos(UI.libPos);
+	showColumn('albums');
 });
 
 // Click genre
@@ -1127,6 +1156,7 @@ $('#genresList').on('click', '.lib-entry', function(e) {
 	storeLibPos(UI.libPos);
 	clickedLibItem(e, filteredGenres[pos], LIB.filters.genres, renderGenres);
     setLibMenuAndHeader();
+    showColumn('artists');
 });
 
 // Click artist
@@ -1139,10 +1169,8 @@ $('#artistsList').on('click', '.lib-entry', function(e) {
     LIB.artistClicked = true;
     LIB.albumClicked = false;
 	clickedLibItem(e, filteredArtists[pos], LIB.filters.artists, renderArtists);
-	if (UI.mobile) {
-		$('#top-columns').animate({left: '-50%'}, 200);
-	}
 	setLibMenuAndHeader();
+	showColumn('albums');
 });
 
 // Click album
@@ -1228,10 +1256,15 @@ $('#albumsList').on('click', '.lib-entry', function(e) {
     else {
 		clickedLibItem(e, keyAlbum(albumobj), LIB.filters.albums, renderSongs);
 	}
-	$('#bottom-row').css('display', 'flex')
-	$('#lib-file').scrollTo(0, 200);
+	$('#trackscontainer').scrollTo(0, 200);
 	UI.libAlbum = album;
+	showColumn('tracks');
 });
+
+// Phone: Tag view shows one column at a time, this picks it. Larger screens show all of them.
+function showColumn(column) {
+	$('#library-panel').attr('data-column', column);
+}
 
 // Click random album button
 $('#random-album').click(function(e) {
@@ -1267,6 +1300,9 @@ $('#random-album').click(function(e) {
 	customScroll(scrollSelector, pos, 0);
 
 	clickedLibItem(e, keyAlbum(albumobj), LIB.filters.albums, renderSongs);
+	if (currentView == 'album') {
+		location.hash = 'album-tracks';
+	}
 });
 
 // Click album cover menu button
@@ -1295,7 +1331,6 @@ $('#albumcovers').on('click', 'img', function(e) {
     }
 
 	var pos = $(this).parents('li').index();
-    var posChange = pos != UI.libPos[1] ? true : false;
     LIB.albumClicked = true;
 
 	$('#albumcovers .lib-entry').eq(UI.libPos[1]).removeClass('active');
@@ -1328,7 +1363,7 @@ $('#albumcovers').on('click', 'img', function(e) {
             sendQueueCmd('clear_play_group', files);
         }
         else if (SESSION.json['library_onetouch_album'] == 'Show tracks') {
-            showHideTracks(posChange);
+            location.hash = 'album-tracks';
         }
     }
 });
@@ -1341,9 +1376,9 @@ $('.ralbum').click(function(e) {
 		$('#albumsList .lib-entry').eq(UI.libPos[0]).removeClass('active');
 		$('#albumcovers .lib-entry').eq(UI.libPos[1]).removeClass('active');
 
-    	$('.ralbum svg').attr('class', 'spin');
+    	$('.ralbum i').addClass('fa-spin');
     	setTimeout(function() {
-    		$('.ralbum svg').attr('class', '');
+    		$('.ralbum i').removeClass('fa-spin');
     	}, RALBUM_TIMEOUT);
 
     	var array = new Uint16Array(1);
@@ -1753,7 +1788,7 @@ $('#btn-upd-playlist-manager').click(function(e) {
 });
 
 // Click lib coverart
-$('#lib-coverart-img').click(function(e) {
+$('#lib-coverart-img, #album-actions').click(function(e) {
 	UI.dbEntry[0] =  !isNaN(UI.dbEntry[0] - parseFloat(UI.dbEntry[0])) ? UI.dbEntry[0] : 0;
     $('#songsList li, #songsList .lib-disc a').removeClass('active');
 	$('img.lib-coverart').addClass('active'); // add highlight
@@ -1827,12 +1862,12 @@ $('#songsList').on('click', '.lib-track', function(e) {
     $(this).addClass('active');
 
     if (SESSION.json['library_track_play'] == 'Track') {
-        $('#play-track').html(' <i class="fa-regular fa-sharp fa-play sx"></i> Play');
-        $('#clear-play-track').html(' <i class="fa-regular fa-sharp fa-chevron-square-right sx"></i> Clear/Play');
+        $('#play-track').html(' <i class="fa-regular fa-sharp fa-play sx"></i> Play now');
+        $('#clear-play-track').html(' <i class="fa-regular fa-sharp fa-rotate sx"></i> Replace queue and play');
     }
     else {
-        $('#play-track').html(' <i class="fa-regular fa-sharp fa-play sx"></i> Play+');
-        $('#clear-play-track').html(' <i class="fa-regular fa-sharp fa-chevron-square-right sx"></i> Clear/Play+');
+        $('#play-track').html(' <i class="fa-regular fa-sharp fa-play sx"></i> Play from here');
+        $('#clear-play-track').html(' <i class="fa-regular fa-sharp fa-rotate sx"></i> Replace queue, play from here');
     }
 });
 
@@ -2046,7 +2081,7 @@ $('#context-menu-lib-album a').click(function(e) {
     		sendQueueCmd('clear_play_group', files);
             break;
         case 'tracklist':
-            showHideTracks(false);
+            location.hash = 'album-tracks';
             break;
         case 'get_playlist_names':
             var name = $('#tagview-text-cover').text() == '' ? decodeHTMLEntities(filteredSongs[0].album) : $('#tagview-text-cover').text();
@@ -2146,29 +2181,3 @@ function formatNumCommas(num) {
     return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-function showHideTracks(posChange) {
-    // Always show
-    if (posChange === true) {
-        $('#tracklist-toggle').html('<i class="fa-regular fa-sharp fa-list sx"></i> Hide tracks');
-        $('#bottom-row').css('display', 'flex')
-        $('#lib-albumcover').css('height', 'calc(50% - env(safe-area-inset-top) - 2.75rem)'); // Was 1.75em
-        $('#index-albumcovers').attr('style', 'display:none!important');
-        customScroll('tracks', 0, 200);
-    }
-    // Toggle
-    else if ($('#bottom-row').css('display') == 'none') {
-        $('#tracklist-toggle').html('<i class="fa-regular fa-sharp fa-list sx"></i> Hide tracks');
-        $('#bottom-row').css('display', 'flex')
-        $('#lib-albumcover').css('height', 'calc(50% - env(safe-area-inset-top) - 2.75rem)'); // Was 1.75em
-        $('#index-albumcovers').attr('style', 'display:none!important');
-        customScroll('tracks', 0, 200);
-    }
-    else {
-        $('#tracklist-toggle').html('<i class="fa-regular fa-sharp fa-list sx"></i> Show tracks');
-        $('#bottom-row').css('display', '')
-        $('#lib-albumcover').css('height', '100%');
-        $('#index-albumcovers').show();
-    }
-
-    customScroll('albumcovers', UI.libPos[1], 200);
-}

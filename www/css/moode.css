@@ -15,9 +15,6 @@ a:focus {color:var(--accentxts);} /* Fixes blue outline on control after closing
 .btn:focus, a:focus {outline:0 !important;box-shadow:none !important;}
 
 #audioinfo-tabs {display:flex;position:relative;width:25em;max-width:50%;margin-bottom:1em;}
-.horiz-rule-radioview,
-.horiz-rule-playlistview {border-bottom:1px solid var(--textvariant);font-size:1.5em!important;font-style:italic;color:var(--textvariant);text-align:left!important;width:97%!important;padding-bottom:0!important;margin-top:1em!important;}
-.horiz-rule-preferences {width:48%;text-align:right;margin:.25em 0;font-size: 1.15em;font-style:italic;color:var(--textvariant);}
 
 /* general */
 #modal-backdrop {position:fixed;opacity:1;top:0;right:0;bottom:0;left:0;z-index:10000;background-color:var(--modalbkdr);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);}
@@ -44,19 +41,10 @@ a:focus {color:var(--accentxts);} /* Fixes blue outline on control after closing
 .modal-cover-preview {width:50px;display:inline-block;position:absolute;margin:0;}
 form {margin:0;}
 h6 {font-size: large;font-weight: 500;text-transform: capitalize;text-align: center;}
-
-/* stuff */
-#playback-queue {width:38%;}
-#playback-cover {padding:0;width:38%;}
-#playback-controls {width:24%;margin-left:0px;}
-#playback-panel.cv #playback-queue {position:relative;width:44%;left:-10000px;margin:0 auto;}
-#playback-panel.cv #playback-cover {padding:0;width:33vw;position:absolute;left:50%;transform:translate(-50%);}
-#playback-panel.cv #playback-controls {margin-left:0px;width:100%;height:calc(100vh - 2.75rem);position:absolute;}
 .btn.btn-large {padding-top:.75em;padding-bottom:.75em;}
 .modal {background-color: rgba(240,240,240,0.9);color: #333;}
 .modal-header, .modal-footer {background-color: transparent;}
 .form-horizontal .control-group {margin-bottom:15px;}
-#playback-panel.cv #togglebtns {position:absolute;bottom:calc(env(safe-area-inset-bottom) + 2vh);left:50%;transform:translate(-50%);}
 .modal-dropdown-text {color:#333;}
 li.modal-dropdown-text:hover,
 li.modal-dropdown-text:focus {color:#eee;}
@@ -100,13 +88,10 @@ li.modal-dropdown-text:focus {color:#eee;}
 #dashboard-toolbar .btn {background:var(--btnshade5);min-width:6em;height:5em;padding:.4em .5em;text-align:center;border-right:1px solid hsla(0, 0%, 50.2%, .35);}
 #dashboard-toolbar .btn i {display:block;font-size:1.5em;margin-bottom:.2em;}
 #dashboard-toolbar .btn span {display:block;font-size:1em;}
-/* dropdown menus */
-#panel-header .dropdown-menu, .viewswitch .dropdown-menu {min-width:15rem;} /* Make this one a bit wider */
-#current-tab, #library-header {font-size:1em;}
-.dropdown-menu > li > a, .viewswitch .btn {text-align:left;line-height:2.75rem;margin:0;padding:0 .5em;background:none;color:var(--adapttext);font-size:1em;
+.dropdown-menu > li > a{text-align:left;line-height:2.75rem;margin:0;padding:0 .5em;background:none;color:var(--adapttext);font-size:1em;
     font-family:'Lato',sans-serif;white-space:nowrap;border-radius:0;}
-.dropdown-menu > li:last-child a, .viewswitch .btn:last-child {padding-bottom:.35em;}
-.dropdown-menu > li:first-child a, .viewswitch .btn:first-child {padding-top:.35em;}
+.dropdown-menu > li:last-child a{padding-bottom:.35em;}
+.dropdown-menu > li:first-child a{padding-top:.35em;}
 .dropdown-menu {float:right;position:absolute;min-width:13.5rem;left:auto;border:none;list-style:none outside none;background-color:var(--adaptmbg);box-shadow:0px 4px 10px rgba(0, 0, 0, 0.4);border-radius:.5em;overflow:hidden;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:1000;white-space:normal;padding:0;}
 .dropdown-menu.open {padding:0;margin:0;}
 .bootstrap-select .dropdown-menu {background-color:transparent;}
@@ -168,10 +153,6 @@ li.modal-dropdown-text:focus {color:#eee;}
 #update-pkg-ol {font-family:monospace;}
 #update-pkg-ol li {line-height:1em;}
 
-#playback-panel.cv #playback-cover, #playback-panel.cv #coverart-url, #playback-panel.cv img.coverart {width:70vh;max-height:70vh;margin:0 auto;}
-#playback-panel.cv {--textvariant:#aaa;--adapttext:#eee;}
-#playback-panel.cv #currentsong {color:var(--accentxts);}
-
 @keyframes colorchange {
 	0% {background-color: rgba(32,32,32,0.8);}
 	20% {background-color: rgba(49,76,172,0.8);}
@@ -214,7 +195,6 @@ ol.playhistory {margin-left:3em;}
 .playhistory-link {text-decoration:none;margin-left:5px;margin-right:5px;}
 #playhistory-search {width:84%;margin:auto;}
 #ph-filter-results {line-height:28px;font-size:14px;font-style:italic;margin-right:10px;}
-#search-reset-ph {padding:3px 10px;}
 
 /* Bluetooth pairing confirmation modal */
 .btpair-text {font-size:16px;text-align:center;margin-bottom:4px;}
