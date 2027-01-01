@@ -126,7 +126,7 @@
 			var mouseX = e.clientX
 				, mouseY = e.clientY
 				, boundsX = $(window).width()
-				, boundsY = $(window).height()
+				, boundsY = window.innerHeight
 				, menuWidth = $menu.find('.dropdown-menu').outerWidth()
 				, menuHeight = $menu.find('.dropdown-menu').outerHeight()
 				, tp = {"position":"absolute","z-index":9999}
@@ -163,6 +163,11 @@
 				//console.log((mouseX + $(window).scrollLeft()));
 			}
 			//console.log((mouseX + menuWidth) + ', ' + boundsX + ' | ' + (mouseX - menuWidth));
+
+			// Keep the whole menu on the screen, one that is too tall scrolls (see shell.css)
+			var margin = 8;
+			X.left = Math.max(margin, Math.min(X.left - $(window).scrollLeft(), boundsX - menuWidth - margin)) + $(window).scrollLeft();
+			Y.top = Math.max(margin, Math.min(Y.top - $(window).scrollTop(), boundsY - menuHeight - margin)) + $(window).scrollTop();
 
 			// If context-menu's parent is positioned using absolute or relative positioning,
 			// the calculated mouse position will be incorrect.
