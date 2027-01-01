@@ -61,7 +61,6 @@
 	<script src="js/html-entities.js" defer></script>
 	<script src="js/playerlib.js" defer></script>
 	<script src="js/settings-index.js" defer></script>
-	<script src="js/links.js" defer></script>
 	<script src="js/osk.js" defer></script>
 	<script src="js/analog-clock.js" defer></script>
 	<!-- endbuild -->
