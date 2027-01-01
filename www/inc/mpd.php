@@ -472,8 +472,15 @@ function getCurrentSong($sock) {
 		}*/
 
 		$array['artist_count'] = $artistCount;
+		$array['file'] = isset($array['file']) ? getStationUrl($array['file']) : null;
 		return formatRadioTitle($array);
 	}
+}
+
+// MPD removes the trailing slash from a station URL when it loads a playlist (.pls, .m3u)
+// Return the URL as it is in cfg_radio, otherwise the name and logo are not found
+function getStationUrl($url) {
+	return substr($url, 0, 4) == 'http' && !isset($_SESSION[$url]) && isset($_SESSION[$url . '/']) ? $url . '/' : $url;
 }
 
 // Radio stations that send separate Artist and Title tags: set Title to "Artist - Title"
@@ -596,7 +603,7 @@ function formatMpdQueryResults($resp) {
 
 			if ($element == 'file') {
 				$idx++;
-				$array[$idx]['file'] = $value;
+				$array[$idx]['file'] = getStationUrl($value);
 				$array[$idx]['fileext'] = getSongFileExt($value);
 			} else if ($element == 'directory') {
 				$idx++;
@@ -732,6 +739,9 @@ function setMpdIgnore($ignore, $fileType) {
 function enhanceMetadata($current, $sock, $caller = '') {
 	//debugLog('enhanceMetadata(BEG): caller=' . $caller . ' ' .
 	//	(session_status() == 0 ? 'PHP_SESSION_DISABLED' : (session_status() == 1 ? 'PHP_SESSION_NONE' : 'PHP_SESSION_ACTIVE')));
+	if ($caller == 'engine_mpd_php') {
+		phpSession('open_ro'); // getCurrentSong() looks up the station URL
+	}
 	// NOTE: $current is output from getMpdStatus() in engine-mpd.php
 	$song = getCurrentSong($sock);
 	if ($caller == 'worker_php') {

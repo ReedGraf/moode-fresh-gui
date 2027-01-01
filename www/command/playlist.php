@@ -299,6 +299,7 @@ switch ($_GET['cmd']) {
 		}
 		break;
 	case 'get_pl_items_fv': // For Folder view
+		phpSession('open_ro'); // For getStationUrl()
 		echo json_encode(listPlaylistFv($_GET['path']));
 		break;
 	case 'get_playlists':
