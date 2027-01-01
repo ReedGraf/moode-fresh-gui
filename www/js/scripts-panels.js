@@ -447,6 +447,10 @@ jQuery(document).ready(function($) { 'use strict';
 			$('.random').toggleClass('btn-primary');
 			$('.consume').toggleClass('btn-primary');
 			sendMpdCmd('consume ' + toggleValue);
+		} else if (cmd == 'random') {
+			$('.random').toggleClass('btn-primary');
+			GLOBAL.playQueueChanged = true;
+			$.post('command/queue.php?cmd=' + (toggleValue == '1' ? 'shuffle_playqueue' : 'unshuffle_playqueue'));
 		} else {
 			if (cmd == 'consume') {
 				$('#menu-check-consume').toggle();

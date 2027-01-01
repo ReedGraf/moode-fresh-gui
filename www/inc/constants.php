@@ -33,6 +33,8 @@ const MPD_CONF = '/etc/mpd.conf';
 const MPD_MUSICROOT = '/var/lib/mpd/music/';
 const MPD_PLAYLIST_ROOT = '/var/lib/mpd/playlists/';
 const MPD_LOG = '/var/log/mpd/log';
+// Shuffle: the order of the Queue before it was shuffled, the file exists while shuffle is on
+const QUEUE_ORDER_JSON = '/var/local/www/db/queue-order.json';
 // Currentsong / Now playing
 const CURRENTSONG_TXT = '/var/local/www/currentsong.txt';
 const CURRENTSONG_TXT_TMP = '/tmp/currentsong.txt';

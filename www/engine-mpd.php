@@ -8,6 +8,7 @@
 require_once __DIR__ . '/inc/common.php';
 require_once __DIR__ . '/inc/mpd.php';
 require_once __DIR__ . '/inc/music-library.php';
+require_once __DIR__ . '/inc/queue.php';
 require_once __DIR__ . '/inc/session.php';
 require_once __DIR__ . '/inc/sql.php';
 
@@ -68,6 +69,7 @@ if ($resp != 'Socket timed out') {
 			$metadata[$key] = htmlEsc($metadata[$key]);
 		}
 	}
+	$metadata['shuffled'] = isQueueShuffled() ? '1' : '0';
 	$metadata = json_encode($metadata);
 	if ($metadata === false) {
 		scriptLog('Error returned to front-end (json encode failed)');

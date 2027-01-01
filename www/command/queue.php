@@ -67,6 +67,12 @@ switch ($_GET['cmd']) {
 		$resp = readMpdResp($sock);
 		updLibRecentPlaylistVar('None');
 		break;
+	case 'shuffle_playqueue':
+		shuffleQueue($sock);
+		break;
+	case 'unshuffle_playqueue':
+		unshuffleQueue($sock);
+		break;
 	case 'crop_playqueue':
 		//workerLog('crop_playqueue');
 		sysCmd('mpc crop');
@@ -78,7 +84,7 @@ switch ($_GET['cmd']) {
 		if ($_GET['cmd'] == 'add_item_next') {
 		 array_push($cmds, 'move ' . $status['playlistlength'] . ' ' . ($status['song'] + 1));
 		}
-		chainMpdCmds($sock, $cmds);
+		chainQueueCmds($sock, $cmds);
 		break;
 	case 'play_item':
 	case 'play_item_next':
@@ -101,7 +107,7 @@ switch ($_GET['cmd']) {
 				$pos = $status['playlistlength'];
 			}
 			array_push($cmds, 'play ' . $pos);
-			chainMpdCmds($sock, $cmds);
+			chainQueueCmds($sock, $cmds);
 		}
 		break;
 	/*case 'clear_add_item':*/
@@ -112,7 +118,7 @@ switch ($_GET['cmd']) {
 		if ($_GET['cmd'] == 'clear_play_item') {
 			array_push($cmds, 'play');
 		}
-		chainMpdCmds($sock, $cmds);
+		chainQueueCmds($sock, $cmds);
 		putToggleSongId('0');
 		break;
 	 // Queue commands for a group of songs: Genre, Artist or Albums in Tag/Album view
@@ -124,7 +130,7 @@ switch ($_GET['cmd']) {
 			array_push($cmds, 'move ' . $status['playlistlength'] . ':' .
 				($status['playlistlength'] + count($_POST['path'])) . ' ' . ($status['song'] + 1));
 		}
-		chainMpdCmds($sock, $cmds);
+		chainQueueCmds($sock, $cmds, isset($_GET['keep_first']));
 		break;
 	case 'play_group':
 	case 'play_group_next':
@@ -153,7 +159,7 @@ switch ($_GET['cmd']) {
 				$pos = $status['playlistlength'];
 			}
 			array_push($cmds, 'play ' . $pos);
-			chainMpdCmds($sock, $cmds);
+			chainQueueCmds($sock, $cmds, isset($_GET['keep_first']));
 		}
 		putToggleSongId($pos);
 		break;
@@ -165,7 +171,7 @@ switch ($_GET['cmd']) {
 			array_push($cmds, 'play'); // Defaults to pos 0
 		}
 
-		chainMpdCmds($sock, $cmds);
+		chainQueueCmds($sock, $cmds, isset($_GET['keep_first']));
 		putToggleSongId('0');
 		break;
 	default:

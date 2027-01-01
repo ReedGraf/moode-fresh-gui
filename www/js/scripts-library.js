@@ -1975,7 +1975,7 @@ $('#context-menu-lib-item a').click(function(e) {
 				var files = filteredSongs[UI.dbEntry[0]].file;
 			} else {
 				// Track+: Play selected track and all following tracks in the album
-				var cmd = $(this).data('cmd') == 'play_item' ? 'play_group' : 'play_group_next';
+				var cmd = ($(this).data('cmd') == 'play_item' ? 'play_group' : 'play_group_next') + '&keep_first=1';
 				var files = [];
 				for (i = UI.dbEntry[0]; i < filteredSongs.length; i++) {
 					files.push(filteredSongs[i].file);
@@ -1996,7 +1996,7 @@ $('#context-menu-lib-item a').click(function(e) {
 				var files = filteredSongs[UI.dbEntry[0]].file;
 			} else {
 				// Track+: Play selected track and all following tracks in the album
-				var cmd = 'clear_play_group';
+				var cmd = 'clear_play_group&keep_first=1';
 				var files = [];
 				for (i = UI.dbEntry[0]; i < filteredSongs.length; i++) {
 					files.push(filteredSongs[i].file);

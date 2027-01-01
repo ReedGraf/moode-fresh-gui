@@ -209,6 +209,9 @@ if (isset($_POST['ashufflesvc']) && $_POST['ashufflesvc'] != $_SESSION['ashuffle
 	if (false === ($sock = openMpdSock('localhost', 6600))) {
 		workerLog('CRITICAL ERROR: snd-config.php: Connection to MPD failed');
 	} else {
+		if (file_exists(QUEUE_ORDER_JSON)) {
+			unlink(QUEUE_ORDER_JSON);
+		}
 		sendMpdCmd($sock, 'random 0');
 		$resp = readMpdResp($sock);
 		// Kill the service if indicated

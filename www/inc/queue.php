@@ -21,7 +21,7 @@ function getPlayqueue($resp) {
 
 			if ($element == 'file') {
 				$idx++;
-				$queue[$idx]['file'] = $origValue;
+				$queue[$idx]['file'] = getStationUrl($origValue);
 				$level = stripos(dirname($origValue), '.cue', -4) === false ? 1 : 2;
 				$queue[$idx]['cover_hash'] = substr($origValue, 0, 4) == 'http' ? '' : md5(dirname($origValue, $level));
 				$queue[$idx]['fileext'] = getSongFileExt($origValue);
@@ -122,7 +122,9 @@ function findInQueue($sock, $tag, $search) {
 	$resp = readMpdResp($sock);
 
 	if ($resp == "OK\n") {
-		return ''; // Not found
+		// MPD may have removed the trailing slash, see getStationUrl()
+		return $tag == 'file' && substr($search, 0, 4) == 'http' && substr($search, -1) == '/' ?
+			findInQueue($sock, $tag, substr($search, 0, -1)) : ''; // Not found
 	}
 
 	$queue = array();
@@ -157,6 +159,97 @@ function findInQueue($sock, $tag, $search) {
 	}
 
 	return $queue;
+}
+
+//
+// Shuffle reorders the Queue itself instead of using MPD random play, so the Queue shows what plays next
+//
+
+function isQueueShuffled() {
+	return file_exists(QUEUE_ORDER_JSON);
+}
+
+// Return the files in the Queue from position $start, the keys are the MPD song ids
+function getQueueFiles($sock, $start = 0) {
+	sendMpdCmd($sock, 'playlistinfo ' . $start . ':');
+	$files = array();
+	foreach (explode("\n", readMpdResp($sock)) as $line) {
+		if (strncmp($line, 'file: ', 6) == 0) {
+			$file = substr($line, 6);
+		} else if (strncmp($line, 'Id: ', 4) == 0) {
+			$files[substr($line, 4)] = $file;
+		}
+	}
+	return $files;
+}
+
+// The current song moves to the top and the others follow in random order
+function shuffleQueue($sock) {
+	$lock = lockQueueOrder();
+	$cmds = array('random 0');
+	if (!isQueueShuffled()) {
+		$files = getQueueFiles($sock);
+		file_put_contents(QUEUE_ORDER_JSON, json_encode(array_values($files), JSON_INVALID_UTF8_SUBSTITUTE));
+		$status = getMpdStatus($sock);
+		if (count($files) > 1) {
+			if (isset($status['song'])) {
+				array_push($cmds, 'move ' . $status['song'] . ' 0', 'shuffle 1:');
+			} else {
+				array_push($cmds, 'shuffle');
+			}
+		}
+	}
+	chainMpdCmds($sock, $cmds);
+	fclose($lock);
+}
+
+// Return to the order before the shuffle, songs that are not in it stay at the end
+function unshuffleQueue($sock) {
+	$lock = lockQueueOrder();
+	$cmds = array('random 0');
+	if (isQueueShuffled()) {
+		$ids = array();
+		foreach (getQueueFiles($sock) as $id => $file) {
+			$ids[$file][] = $id;
+		}
+		$pos = 0;
+		foreach (json_decode(file_get_contents(QUEUE_ORDER_JSON), true) ?? array() as $file) {
+			if (!empty($ids[$file])) {
+				array_push($cmds, 'moveid ' . array_shift($ids[$file]) . ' ' . $pos++);
+			}
+		}
+		unlink(QUEUE_ORDER_JSON);
+	}
+	chainMpdCmds($sock, $cmds);
+	fclose($lock);
+}
+
+// Run commands that add items to the end of the Queue. When shuffle is on the added items are shuffled.
+// $keepFirst: the first item was clicked and has to play first
+function chainQueueCmds($sock, $cmds, $keepFirst = false) {
+	if (isQueueShuffled()) {
+		$lock = lockQueueOrder();
+		$isAdd = function($cmd) {return preg_match('/^(clear$|add |load )/', $cmd) == 1;};
+		$start = $cmds[0] == 'clear' ? 0 : (int)getMpdStatus($sock)['playlistlength'];
+		chainMpdCmds($sock, array_values(array_filter($cmds, $isAdd)));
+		$cmds = array_values(array_filter($cmds, function($cmd) use ($isAdd) {return !$isAdd($cmd);}));
+
+		$added = array_values(getQueueFiles($sock, $start));
+		$order = $start == 0 ? array() : (json_decode(file_get_contents(QUEUE_ORDER_JSON), true) ?? array());
+		file_put_contents(QUEUE_ORDER_JSON, json_encode(array_merge($order, $added), JSON_INVALID_UTF8_SUBSTITUTE));
+		if (count($added) > ($keepFirst ? 2 : 1)) {
+			array_unshift($cmds, 'shuffle ' . ($start + ($keepFirst ? 1 : 0)) . ':');
+		}
+		fclose($lock);
+	}
+	chainMpdCmds($sock, $cmds);
+}
+
+// Two requests must not change the order at the same time
+function lockQueueOrder() {
+	$lock = fopen(sys_get_temp_dir() . '/moode_queue_order.lock', 'c');
+	flock($lock, LOCK_EX);
+	return $lock;
 }
 
 // Turn off auto-shuffle and consume mode

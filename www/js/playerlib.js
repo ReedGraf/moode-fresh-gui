@@ -1602,7 +1602,8 @@ function renderUI() {
 				$('.random').removeClass('btn-primary');
 			}
 		} else {
-			MPD.json['random'] === '1' ? $('.random').addClass('btn-primary') : $('.random').removeClass('btn-primary');
+			// Another MPD client may have turned on MPD random play
+			$('.random').toggleClass('btn-primary', MPD.json['shuffled'] === '1' || MPD.json['random'] === '1');
 		}
 
 		// Time and seek bar
