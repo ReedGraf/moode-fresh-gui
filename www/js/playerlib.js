@@ -2077,7 +2077,7 @@ function renderFolderView(data, path, searchstr) {
 				output += '<div class="db-icon db-action">';
 				output += '<a class="btn" href="#notarget" data-toggle="context" data-target="#context-menu-savedpl-root">';
 				output += '<i class="fa-solid fa-sharp fa-list-music icon-root"></i></a></div>';
-				output += '<div class="db-entry db-savedplaylist db-browse"><div>' + data[i].playlist; + '</div></div>';
+				output += '<div class="db-entry db-savedplaylist db-browse"><div>' + data[i].playlist + '</div></div>';
 				output += '</li>';
 			}
 		}
@@ -2388,8 +2388,7 @@ function renderRadioView(lazyLoad = true) {
 			// Metadata div's
 			var bitrateDiv = (sortTag == 'bitrate' || sortTag == 'format') ? '<div class="radioview-metadata-text">' + encodeHTMLEntities(data[i].bitrate + 'K ' + data[i].format) + '</div>' : '';
 			var broadcasterDiv = (sortTag == 'broadcaster' && groupMethod == 'No grouping') ? '<div class="radioview-metadata-text">' + encodeHTMLEntities(data[i].broadcaster) + '</div>' : '';
-			var countryDiv = sortTag == 'region' ? '<div class="radioview-metadata-text">' + encodeHTMLEntities(data[i].country) + '</div>' : '';
-			var countryDiv = (sortTag == 'country' && groupMethod == 'No grouping') ? '<div class="radioview-metadata-text">' + encodeHTMLEntities(data[i].country) + '</div>' : '';
+			var countryDiv = (sortTag == 'region' || (sortTag == 'country' && groupMethod == 'No grouping')) ? '<div class="radioview-metadata-text">' + encodeHTMLEntities(data[i].country) + '</div>' : '';
 			var languageDiv = (sortTag == 'language' && groupMethod == 'No grouping') ? '<div class="radioview-metadata-text">' + encodeHTMLEntities(data[i].language) + '</div>' : '';
 			var genreDiv = sortTag == 'genre' ? '<div class="radioview-metadata-text">' + encodeHTMLEntities(data[i].genre) + '</div>' : '';
 
@@ -4855,7 +4854,7 @@ function itemInfoModal(id, data) {
 		var key = Object.keys(data[i]);
 		if (typeof(data[i][key]) != 'undefined') {
 			if (key == 'Covers') { // Note: data[i]['Covers'] is the md5 hash or ''
-				var coverUrl = data[i][key] = '' ? DEFAULT_ALBUM_COVER : '/imagesw/thmcache/' + encodeURIComponent(data[i][key]) + '.jpg';
+				var coverUrl = data[i][key] == '' ? DEFAULT_ALBUM_COVER : '/imagesw/thmcache/' + encodeURIComponent(data[i][key]) + '.jpg';
 				lines += '<li><span class="left">' + key + '</span><span class="ralign">' + '<img src="' + coverUrl + '" style="width:60px;"' + '</span></li>';
 			} else if (key == 'Logo') {
 				lines += '<li><span class="left">' + key + '</span><span class="ralign">' + '<img src="' + data[i][key] + '" style="width:60px;"' + '</span></li>';
