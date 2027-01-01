@@ -402,7 +402,7 @@ jQuery(document).ready(function($) { 'use strict';
 		} else {
 			// Custom wrap last track to first track
 			if (typeof(MPD.json['song']) != 'undefined') {
-				var cmd = $('.playqueue li').length == (parseInt(MPD.json['song']) + 1).toString() ? 'play 0' : 'next';
+				var cmd = GLOBAL.playQueue.length == parseInt(MPD.json['song']) + 1 ? 'play 0' : 'next';
 			} else {
 				var cmd = 'play 0';
 			}
@@ -469,6 +469,11 @@ jQuery(document).ready(function($) { 'use strict';
 		}
 	});
 
+	// Scrolling the Queue adds the next items
+	$('#container-playqueue, #cv-playqueue').on('scroll', function() {
+		showQueueItems($(this).find('ul')[0]);
+	});
+
 	// Click on Queue item
 	$('.playqueue, .cv-playqueue').on('click', '.playqueue-entry', function(e) {
 		if (GLOBAL.pqActionClicked) {
@@ -476,8 +481,7 @@ jQuery(document).ready(function($) { 'use strict';
 			return;
 		}
 
-		var selector = $(this).parent().hasClass('playqueue') ? '.playqueue' : '.cv-playqueue';
-		var pos = $(selector + ' .playqueue-entry').index(this);
+		var pos = $(this).data('pos') - 1;
 
 		sendMpdCmd('stop');
 		setTimeout(function() {
@@ -491,19 +495,15 @@ jQuery(document).ready(function($) { 'use strict';
 		GLOBAL.pqActionClicked = true;
 
 		// Store posn for later use by action menu selection
-		UI.dbEntry[0] = $('.playqueue .playqueue-action').index(this);
+		var item = $(this).parent();
+		UI.dbEntry[0] = item.data('pos') - 1;
 		// Store clock radio play name in UI.dbEntry[5]
-		if ($('#pq-' + (UI.dbEntry[0] + 1) + ' .pll2').html().substr(0, 2) == '<i') { // Has icon (fa-microphone)
-			// Radio station
-			var line2 = $('#pq-' + (UI.dbEntry[0] + 1) + ' .pll2').html();
-			var station = line2.substr((line2.indexOf('</i>') + 4));
-			UI.dbEntry[5] = station.trim();
+		if (isQueueStation(GLOBAL.playQueue[UI.dbEntry[0]])) {
+			UI.dbEntry[5] = item.find('.pll2').html().split('</i>').pop().trim(); // Without the icon
 			$('#context-menu-goto-folder').hide();
 		} else {
 			// Song file
-			var title = $('#pq-' + (UI.dbEntry[0] + 1) + ' .pll1').html().trim();
-			var artist = $('#pq-' + (UI.dbEntry[0] + 1) + ' .pll2').text();
-			UI.dbEntry[5] = title + ' - ' + artist;
+			UI.dbEntry[5] = item.find('.pll1').html().trim() + ' - ' + item.find('.pll2').text();
 			$('#context-menu-goto-folder').show();
 		}
 	});
@@ -1412,29 +1412,21 @@ jQuery(document).ready(function($) { 'use strict';
 
 		var selector = this;
 		searchTimer = setTimeout(function(){
-			var filter = $(selector).val().trim();
-			var count = 0;
-
-			if (filter == '') {
+			if ($(selector).val().trim() == '') {
 				$("#search-reset-playqueue").hide();
 				showSearchResetPq = false;
 			}
 
-			$('.playqueue li').each(function(){
-				if ($(this).text().search(new RegExp(filter, 'i')) < 0) {
-					$(this).hide();
-				} else {
-					$(this).show();
-					count++;
-				}
-			});
+			filterQueue();
 			$('#container-playqueue').scrollTo(0, 200);
 		}, SEARCH_TIMEOUT);
 	});
 	$('#search-reset-playqueue').click(function(e) {
 		$("#search-reset-playqueue").hide();
 		showSearchResetPq = false;
-		$('.playqueue li').css('display', 'block');
+		$('#playqueue-filter').val('');
+		filterQueue();
+		customScroll('playqueue', parseInt(MPD.json['song']), 0);
 	});
 
 	// Playback history search
@@ -1498,7 +1490,7 @@ jQuery(document).ready(function($) { 'use strict';
 		return false;
 	});
 	$('#btn-delete-setpos-bot').click(function(e){
-		$('#delete-playqueue-item-endpos').val(GLOBAL.playQueueLength);
+		$('#delete-playqueue-item-endpos').val(GLOBAL.playQueue.length);
 		return false;
 	});
 	$('.btn-move-playqueue-item').click(function(e){
@@ -1524,7 +1516,7 @@ jQuery(document).ready(function($) { 'use strict';
 		return false;
 	});
 	$('#btn-move-setpos-bot').click(function(e){
-		$('#move-playqueue-item-endpos').val(GLOBAL.playQueueLength);
+		$('#move-playqueue-item-endpos').val(GLOBAL.playQueue.length);
 		return false;
 	});
 	$('#btn-move-setnewpos-top').click(function(e){
@@ -1532,7 +1524,7 @@ jQuery(document).ready(function($) { 'use strict';
 		return false;
 	});
 	$('#btn-move-setnewpos-bot').click(function(e){
-		$('#move-playqueue-item-newpos').val(GLOBAL.playQueueLength);
+		$('#move-playqueue-item-newpos').val(GLOBAL.playQueue.length);
 		return false;
 	});
 
@@ -1559,10 +1551,7 @@ jQuery(document).ready(function($) { 'use strict';
 		$('#cv-playqueue').toggle();
 
 		if ($('#cv-playqueue').css('display') == 'block') {
-			$('#cv-playqueue ul').html($('#playqueue ul').html());
-			if (SESSION.json['playlist_art'] == 'Yes') {
-				lazyLode('cv-playqueue');
-			}
+			showQueueItems($('#cv-playqueue ul')[0], true);
 			customScroll('cv-playqueue', parseInt(MPD.json['song']));
 
 			GLOBAL.cvQueueTimer = setTimeout(function() {
@@ -1694,9 +1683,6 @@ jQuery(document).ready(function($) { 'use strict';
 			$('#cv-playqueue').hide();
 			$('#lib-coverart-meta-area').show();
 
-			if (SESSION.json['playlist_art'] == 'Yes') {
-				lazyLode('playqueue');
-			}
 			customScroll('playqueue', parseInt(MPD.json['song']));
 		}
 

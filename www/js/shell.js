@@ -136,9 +136,6 @@ function showPlayback(queue) {
 	$('body').addClass('np').toggleClass('q', queue);
 	$('#np-title').text(queue ? 'Queue' : 'Now playing');
 	$('#playback-panel').addClass('active');
-	if (SESSION.json['playlist_art'] == 'Yes') {
-		lazyLode('playqueue');
-	}
 	customScroll('playqueue', parseInt(MPD.json['song']), 0);
 }
 

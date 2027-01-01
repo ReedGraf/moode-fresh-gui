@@ -35,7 +35,8 @@ if ($_SESSION['ashuffle'] == '1' && in_array($_GET['cmd'], $queueCmds)) {
 
 switch ($_GET['cmd']) {
 	case 'get_playqueue':
-		sendMpdCmd($sock, 'playlistinfo');
+		// All items or only the one at songpos
+		sendMpdCmd($sock, 'playlistinfo' . (isset($_GET['songpos']) ? ' ' . (int)$_GET['songpos'] : ''));
 		$resp = readMpdResp($sock);
 		echo json_encode(getPlayqueue($resp));
 		break;

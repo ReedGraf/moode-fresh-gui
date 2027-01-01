@@ -185,7 +185,8 @@ var GLOBAL = {
 	editStationId: '',
 	nativeLazyLoad: false,
 	playQueueChanged: false,
-	playQueueLength: 0,
+	playQueue: [], // All items of the Queue
+	queueList: [], // Positions of the ones that match the filter
 	searchOperators: ['==', '!=', '=~', '!~'],
 	oneArgFilters: ['full_lib', 'hires', 'lossless', 'lossy'],
 	twoArgFilters: ['album', 'albumartist', 'any', 'artist', 'composer', 'conductor', 'encoded', 'file', 'folder', 'format', 'genre', 'label', 'performer', 'title', 'work', 'year'],
@@ -209,6 +210,10 @@ var GLOBAL = {
 
 // All Library filters
 GLOBAL.allFilters = GLOBAL.oneArgFilters.concat(GLOBAL.twoArgFilters);
+
+// Queue list
+const QUEUE_ITEMS = 30; // Items in the page above and below the visible ones
+const QUEUE_ITEM_REM = 3.5; // Height of an item, the same as in shell.css
 
 // Phone layout, the same width as in shell.css
 const MOBILE_QUERY = '(max-width: 600px)';
@@ -1290,7 +1295,7 @@ function setRange(selector, value) {
 function resetPlayCtls() {
 	//console.log('resetPlayCtls():');
 	$('.play i').removeClass('fa-pause').addClass('fa-play');
-	$('.playqueue li.active ').removeClass('active');
+	$('.playqueue li.active').removeClass('active');
 	startClock();
 	$('#extra-tags-display, #ss-extra-metadata').text('Not playing');
 	$('#ss-extra-metadata-output-format').text('').removeClass('ss-npicon');
@@ -1386,16 +1391,13 @@ function renderUI() {
 		// Playback controls, Queue item highlight
 		if (MPD.json['state'] == 'play') {
 			$('.play i').removeClass('fa-play').addClass('fa-pause');
-			$('.playqueue li.active, .cv-playqueue li.active').removeClass('active');
-			$('.playqueue li.paused, .cv-playqueue li.paused').removeClass('paused');
-			$('.playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').addClass('active');
-			$('.cv-playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').addClass('active');
+			$('.playqueue li, .cv-playqueue li').removeClass('active paused');
+			currentQueueItem().addClass('active');
 			setNpIcon();
 		} else if (MPD.json['state'] == 'pause' || MPD.json['state'] == 'stop') {
 			$('.play i').removeClass('fa-pause').addClass('fa-play');
 			if (typeof(MPD.json['song']) != 'undefined') {
-				$('.playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').addClass('paused');
-				$('.cv-playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').addClass('paused');
+				currentQueueItem().addClass('paused');
 			}
 			$('#songsList .lib-entry-song .songtrack').removeClass('lib-track-npicon');
 		}
@@ -1615,7 +1617,7 @@ function renderUI() {
 		if (typeof(MPD.json['idle_timeout_event']) == 'undefined' ||
 			MPD.json['idle_timeout_event'] == 'changed: playlist' ||
 			GLOBAL.playQueueChanged == true) {
-			renderPlayqueue(MPD.json['state']);
+			renderPlayqueue();
 		} else {
 			updateActivePlayqueueItem();
 		}
@@ -1763,47 +1765,44 @@ function genSearchUrl (artist, title, album) {
 
 // Update active Queue item
 function updateActivePlayqueueItem() {
-	$.getJSON('command/queue.php?cmd=get_playqueue', function(data) {
-		// DEBUG:
-		//console.log('updateActivePlayqueueItem():');
-		//console.log(data);
-		if (data) {
-			for (i = 0; i < data.length; i++) {
-				// Current song
-				if (i == parseInt(MPD.json['song'])) {
-					// Radio station
-					if (data[i].file.substr(0, 4) == 'http' &&
-						(typeof(data[i].Name) !== 'undefined' ||
-						(typeof(data[i].Artist) === 'undefined' && typeof(data[i].Comment) === 'undefined'))
-					) {
-						// Line 1 title
-						if (typeof(data[i].Title) === 'undefined' ||
-							data[i].Title.trim() == '-' || // NTS can return just a dash in its Title tag
-							data[i].Title.substring(0, 4) == 'BBC ' || // BBC just returns the station name in the Title tag
-							data[i].Title.trim() == '') {
-							// Use default title
-							$('#pq-' + (parseInt(MPD.json['song']) + 1).toString() + ' .pll1').html(DEFAULT_STATION_NAME);
-						} else {
-							// Use station supplied title
-							$('#pq-' + (parseInt(MPD.json['song']) + 1).toString() + ' .pll1').html(data[i].Title);
-							// Update in case MPD did not get Title tag at initial play
-							$('#currentsong').html(data[i].Title);
-							if (SESSION.json['radio_covers'] == 'Yes' && MPD.json['state'] == 'play') {
-								if (!data[i].Title.toLowerCase().includes('advert')) {
-									updateRadioCover(data[i].Title, data[i].Name);
-								}
-							}
-							// Add search URL, see corresponding code in renderUI()
-							$('#currentsong').html(genSearchUrl(data[i].Artist, data[i].Title, data[i].Album));
-							// CoverView and Playbar
-							$('#ss-currentsong, #playbar-currentsong').html(data[i].Title);
-						}
-					}
+	var pos = parseInt(MPD.json['song']);
+	if (!isNaN(pos)) {
+		$.getJSON('command/queue.php?cmd=get_playqueue&songpos=' + pos, function(data) {
+			if (data && data[0] && GLOBAL.playQueue[pos] && data[0].file == GLOBAL.playQueue[pos].file) {
+				GLOBAL.playQueue[pos] = data[0];
+				if (isQueueStation(data[0])) {
+					currentQueueItem().find('.pll1').html(queueStationTitle(data[0]) || DEFAULT_STATION_NAME);
+					updateStationTitle(data[0]);
 				}
-			} // End loop
-		}
-	});
+			}
+		});
+	}
+	scrollToCurrentQueueItem();
+}
 
+// Render the Queue
+function renderPlayqueue() {
+	$.getJSON('command/queue.php?cmd=get_playqueue', function(data) {
+		GLOBAL.playQueue = data || [];
+		$('.playqueue').toggleClass('empty', GLOBAL.playQueue.length == 0);
+		filterQueue();
+
+		if (GLOBAL.playQueue.length > 0) {
+			var item = GLOBAL.playQueue[parseInt(MPD.json['song'])];
+			if (item && isQueueStation(item)) {
+				updateStationTitle(item);
+			}
+			scrollToCurrentQueueItem();
+		} else {
+			$('.playback-hires-badge, #playbar-hires-badge, #ss-hires-badge').hide();
+		}
+
+		// Reset
+		GLOBAL.playQueueChanged = false;
+	});
+}
+
+function scrollToCurrentQueueItem() {
 	if ($('#playback-panel').hasClass('active')) {
 		customScroll('playqueue', parseInt(MPD.json['song']));
 		if ($('#cv-playqueue').css('display') == 'block') {
@@ -1812,165 +1811,134 @@ function updateActivePlayqueueItem() {
 	}
 }
 
-// DEBUG:
-//var seqNum = 0;
+function currentQueueItem() {
+	return $('.playqueue li, .cv-playqueue li').filter('[data-pos="' + (parseInt(MPD.json['song']) + 1) + '"]');
+}
 
-// Render the Queue
-function renderPlayqueue(state) {
-	$.getJSON('command/queue.php?cmd=get_playqueue', function(data) {
-		// DEBUG:
-		//console.log('renderPlayqueue():');
-		//console.log(data);
-		var output = '';
-		$('.playqueue').addClass('loaded');
-		var playqueueLazy = GLOBAL.nativeLazyLoad === true ? '<img loading="lazy" src=' : '<img class="lazy-playqueue" data-original=';
-		var pausedClass = state != 'play' ? ' paused' : '';
-		var noNpIconClass = SESSION.json['show_npicon'] != 'None' ? '' : ' no-npicon';
+function isQueueStation(item) {
+	return item.file.substr(0, 4) == 'http' &&
+		(typeof(item.Name) !== 'undefined' || (typeof(item.Artist) === 'undefined' && typeof(item.Comment) === 'undefined'));
+}
 
-		// Save for use in delete/move modals
-		GLOBAL.playQueueLength = typeof(data.length) === 'undefined' ? 0 : data.length;
-		// DEBUG:
-		//console.log('renderPlayqueue(' + seqNum++ + '): GLOBAL.playQueueLength: ' + GLOBAL.playQueueLength);
-		var showPlayqueueThumb = SESSION.json['playlist_art'] == 'Yes' ? true : false;
+// The title sent by the station, empty if it is not a real one
+// NOTE: See enhanceMetadata() for Title tag matching code
+function queueStationTitle(item) {
+	var title = item.Title || '';
+	// NTS can return just a dash in its Title tag, BBC just returns the station name
+	return title.trim() == '-' || title.substring(0, 4) == 'BBC ' ? '' : title.trim();
+}
 
-		// Format Queue items
-		if (data) {
-			for (i = 0; i < data.length; i++) {
-				// Item highlight
-				if (i == parseInt(MPD.json['song'])) {
-					output += '<li id="pq-' + (i + 1) + '" class="active playqueue-entry' + pausedClass + noNpIconClass + '">';
-				} else {
-					output += '<li id="pq-' + (i + 1) + '" class="playqueue-entry">';
-				}
-
-				if (typeof(data[i].Name) !== 'undefined' && data[i].file.substr(data[i].file.lastIndexOf('.') + 1).toLowerCase() == 'm4a') {
-					// Line 1 title
-					output += '<span class="playqueue-action" data-toggle="context" data-target="#context-menu-playqueue-item">' + (typeof(data[i].Time) == 'undefined' ? '' : formatSongTime(data[i].Time)) + '<i class="fa-regular fa-sharp fa-ellipsis-vertical"></i></span>';
-					output += '<span class="pll1">';
-					output += data[i].Name + '</span>';
-					// Line 2 artist - album
-					output += '<span class="pll2">'; // for clock radio
-					output += (typeof(data[i].Artist) === 'undefined') ? 'Unknown artist' : data[i].Artist;
-					output += '<span class="pll2-album" style="display:contents;">';
-					output += (typeof(data[i].Album) === 'undefined') ?  ' - Unknown album' : ' - ' + data[i].Album;
-					output += '</span>';
-					output += '</span>';
-				} else if (data[i].file.substr(0, 4) == 'http' &&
-					(typeof(data[i].Name) !== 'undefined' ||
-					(typeof(data[i].Artist) === 'undefined' && typeof(data[i].Comment) === 'undefined'))
-				) {
-					// Radio station
-					var logoThumb = typeof(RADIO.json[data[i].file]) === 'undefined' ? '"' + DEFAULT_RADIO_COVER + '"' : '"imagesw/radio-logos/thumbs/' +
-						encodeURIComponent(RADIO.json[data[i].file]['name']) + '_sm.jpg' + radioLogoTime(data[i].file) + '"';
-					output += showPlayqueueThumb && (typeof(data[i].Comment) === 'undefined' || data[i].Comment !== 'client=upmpdcli;')  ?
-						'<span class="playqueue-thumb">' + playqueueLazy + logoThumb + '></span>' : '';
-					// Line 1 title
-					// NOTE: See updateActivePlayqueueItem() and enhanceMetadata() for Title tag matching code
-					if (typeof(data[i].Title) === 'undefined' ||
-						data[i].Title.trim() == '-' || // NTS can return just a dash in its Title tag
-						data[i].Title.substring(0, 4) == 'BBC ' || // BBC just returns the station name in the Title tag
-						data[i].Title.trim() == '') {
-						// Use default title
-						output += '<span class="playqueue-action" data-toggle="context" data-target="#context-menu-playqueue-item">' + (typeof(data[i].Time) == 'undefined' ? '' : formatSongTime(data[i].Time)) + '<i class="fa-regular fa-sharp fa-ellipsis-vertical"></i></span>';
-						output += '<span class="pll1">' + DEFAULT_STATION_NAME + '</span>';
-					} else {
-						// Use station supplied title
-						output += '<span class="playqueue-action" data-toggle="context" data-target="#context-menu-playqueue-item">' + (typeof(data[i].Time) == 'undefined' ? '' : formatSongTime(data[i].Time)) + '<i class="fa-regular fa-sharp fa-ellipsis-vertical"></i></span>';
-						output += '<span class="pll1">' + data[i].Title + '</span>';
-						if (i == parseInt(MPD.json['song'])) { // active
-							// Update in case MPD did not get Title tag at initial play
-							$('#currentsong').html(data[i].Title);
-							if (SESSION.json['radio_covers'] == 'Yes' && MPD.json['state'] == 'play') {
-								if (!data[i].Title.toLowerCase().includes('advert')) {
-									updateRadioCover(data[i].Title, data[i].Name);
-								}
-							}
-							// Add search URL, see corresponding code in renderUI()
-							$('#currentsong').html(genSearchUrl(data[i].Artist, data[i].Title, data[i].Album));
-							// CoverView and Playbar
-							$('#ss-currentsong, #playbar-currentsong').html(data[i].Title);
-						}
-					}
-					// Line 2 station name
-					output += '<span class="pll2">';
-					output += '<i class="fa-solid fa-sharp fa-microphone"></i> ';
-					if (typeof(RADIO.json[data[i].file]) === 'undefined') {
-						var name = typeof(data[i].Name) === 'undefined' ? DEFAULT_STATION_NAME : data[i].Name;
-						output += name;
-						if (i == parseInt(MPD.json['song'])) { // active
-							//SAVE: $('#playbar-currentalbum, #ss-currentalbum').html(name + '<span id="playbar-hires-badge"></span>');
-						}
-					} else {
-						output += encodeHTMLEntities(RADIO.json[data[i].file]['name']);
-						if (i == parseInt(MPD.json['song'])) { // active
-							//SAVE: $('#playbar-currentalbum, #ss-currentalbum').html(RADIO.json[data[i].file]['name'] + '<span id="playbar-hires-badge"></span>');
-						}
-					}
-					output += '</span>';
-				} else {
-					// Song file or upnp url
-					var thumb = (data[i].file.substring(0, 4) == 'http') ?
-						DEFAULT_UPNP_COVER :
-						'imagesw/thmcache/' + encodeURIComponent(data[i].cover_hash) + '_sm.jpg';
-					output += showPlayqueueThumb ? '<span class="playqueue-thumb">' + playqueueLazy + '"' + thumb + '"/></span>' : '';
-					// Line 1 title
-					output += '<span class="playqueue-action" data-toggle="context" data-target="#context-menu-playqueue-item">' + (typeof(data[i].Time) == 'undefined' ? '' : formatSongTime(data[i].Time)) + '<i class="fa-regular fa-sharp fa-ellipsis-vertical"></i></span>';
-					output += '<span class="pll1">';
-					if (typeof(data[i].Title) === 'undefined') {
-						// Use file name
-						var pos = data[i].file.lastIndexOf('.');
-						if (pos == -1) {
-							output += data[i].file; // Some upnp url's have no file ext
-						} else {
-							var filename = data[i].file.slice(0, pos);
-							pos = filename.lastIndexOf('/');
-							output += filename.slice(pos + 1); // Song filename (strip .ext)
-						}
-						output += '</span>';
-					} else {
-						// Use supplied title
-						output += data[i].Title + '</span>';
-					}
-					// Line 2 artist - album
-					output += '<span class="pll2">';
-					output += (typeof(data[i].Artist) === 'undefined') ? data[i].AlbumArtist : data[i].Artist;
-					output += '<span class="pll2-album" style="display:contents;">';
-					output += (typeof(data[i].Album) === 'undefined') ?  ' - Unknown album' : ' - ' + data[i].Album;
-					output += '</span>';
-					output += '</span>';
-				}
-
-				output += '</div></li>';
-
-			} // End loop
+// Update in case MPD did not get Title tag at initial play
+function updateStationTitle(item) {
+	var title = queueStationTitle(item);
+	if (title) {
+		if (SESSION.json['radio_covers'] == 'Yes' && MPD.json['state'] == 'play' && !title.toLowerCase().includes('advert')) {
+			updateRadioCover(title, item.Name);
 		}
+		// Add search URL, see corresponding code in renderUI()
+		$('#currentsong').html(genSearchUrl(item.Artist, title, item.Album));
+		// CoverView and Playbar
+		$('#ss-currentsong, #playbar-currentsong').html(title);
+	}
+}
 
-		// Render Queue
-		var element = document.getElementById('playqueue-list');
-		element.innerHTML = output;
+// One item of the Queue list, pos counts from 0
+function queueItemHTML(pos) {
+	var item = GLOBAL.playQueue[pos];
+	var itemClass = 'playqueue-entry';
+	var thumb, line1, line2;
 
-		if (output) {
-			if (showPlayqueueThumb && currentView.indexOf('playback') == 0) {
-				lazyLode('playqueue');
-				if ($('#cv-playqueue').css('display') == 'block') {
-					lazyLode('cv-playqueue');
-				}
-			}
+	// Item highlight
+	if (pos == parseInt(MPD.json['song'])) {
+		itemClass += ' active' + (MPD.json['state'] != 'play' ? ' paused' : '') + (SESSION.json['show_npicon'] != 'None' ? '' : ' no-npicon');
+	}
 
-			if ($('#playback-panel').hasClass('active')) {
-				customScroll('playqueue', parseInt(MPD.json['song']));
-				if ($('#cv-playqueue').css('display') == 'block') {
-					customScroll('cv-playqueue', parseInt(MPD.json['song']));
-				}
-			}
-		} else {
-			// Queue is empty
-			$('.playback-hires-badge, #playbar-hires-badge, #ss-hires-badge').hide();
+	if (typeof(item.Name) !== 'undefined' && item.file.substr(item.file.lastIndexOf('.') + 1).toLowerCase() == 'm4a') {
+		line1 = item.Name;
+		line2 = item.Artist || 'Unknown artist'; // for clock radio
+	} else if (isQueueStation(item)) {
+		// Radio station
+		var station = RADIO.json[item.file];
+		if (item.Comment !== 'client=upmpdcli;') {
+			thumb = station ? 'imagesw/radio-logos/thumbs/' + encodeURIComponent(station['name']) + '_sm.jpg' + radioLogoTime(item.file) : DEFAULT_RADIO_COVER;
 		}
+		line1 = queueStationTitle(item) || DEFAULT_STATION_NAME;
+		line2 = '<i class="fa-solid fa-sharp fa-microphone"></i> ' + (station ? encodeHTMLEntities(station['name']) : item.Name || DEFAULT_STATION_NAME);
+	} else {
+		// Song file or upnp url
+		thumb = item.file.substring(0, 4) == 'http' ? DEFAULT_UPNP_COVER : 'imagesw/thmcache/' + encodeURIComponent(item.cover_hash) + '_sm.jpg';
+		// Use the file name without extension if there is no title, some upnp url's have no file ext
+		line1 = item.Title || (item.file.includes('.') ? item.file.slice(0, item.file.lastIndexOf('.')).split('/').pop() : item.file);
+		line2 = item.Artist || item.AlbumArtist || 'Unknown artist';
+	}
+	if (!line2.startsWith('<i')) {
+		line2 += '<span class="pll2-album" style="display:contents;"> - ' + (item.Album || 'Unknown album') + '</span>';
+	}
 
-		// Reset
-		GLOBAL.playQueueChanged = false;
-	});
+	return '<li data-pos="' + (pos + 1) + '" class="' + itemClass + '">' +
+		(thumb && SESSION.json['playlist_art'] == 'Yes' ?
+			'<span class="playqueue-thumb"><img ' + (GLOBAL.nativeLazyLoad ? 'loading="lazy" ' : '') + 'src="' + thumb + '"></span>' : '') +
+		'<span class="playqueue-action" data-toggle="context" data-target="#context-menu-playqueue-item">' +
+		(typeof(item.Time) == 'undefined' ? '' : formatSongTime(item.Time)) + '<i class="fa-regular fa-sharp fa-ellipsis-vertical"></i></span>' +
+		'<span class="pll1">' + line1 + '</span><span class="pll2">' + line2 + '</span></li>';
+}
+
+// List the items that match the filter of the Queue, all of them if it is empty
+function filterQueue() {
+	var filter = $('#playqueue-filter').val().trim();
+	GLOBAL.queueList = Array.from(GLOBAL.playQueue.keys());
+	if (filter) {
+		var regex;
+		try {
+			regex = new RegExp(filter, 'i');
+		} catch (e) { // For example a single bracket
+			regex = new RegExp(filter.replace(/[^\w\s]/g, '\\$&'), 'i');
+		}
+		var items = document.createElement('template'); // Does not load the images
+		items.innerHTML = GLOBAL.queueList.map(queueItemHTML).join('');
+		GLOBAL.queueList = GLOBAL.queueList.filter(function(pos) {return regex.test(items.content.children[pos].textContent);});
+	}
+	showQueueItems($('#playqueue-list')[0], true);
+	if ($('#cv-playqueue').css('display') == 'block') {
+		showQueueItems($('#cv-playqueue ul')[0], true);
+	}
+}
+
+// Long queues slow down the browser, so only the items around the visible ones are in the page. Padding takes
+// the place of the others, which is why all items need the same height.
+function showQueueItems(list, redraw) {
+	var box = $(list).closest('#container-playqueue, #cv-playqueue')[0];
+	var count = GLOBAL.queueList.length;
+	var height = queueItemHeight();
+	var top = Math.min(Math.floor(box.scrollTop / height), count);
+	var bottom = Math.min(Math.ceil((box.scrollTop + box.clientHeight) / height), count);
+	var first = Math.max(0, top - QUEUE_ITEMS);
+	var last = Math.min(count, bottom + QUEUE_ITEMS);
+	var shown = list.shownItems || [0, 0];
+	var html = function(from, to) {return GLOBAL.queueList.slice(from, to).map(queueItemHTML).join('');};
+
+	if (redraw || first >= shown[1] || last <= shown[0]) {
+		list.innerHTML = html(first, last);
+	} else if (top - QUEUE_ITEMS / 2 < shown[0] && shown[0] > 0 || bottom + QUEUE_ITEMS / 2 > shown[1] && shown[1] < count) {
+		// Near one of the ends: add items there, and remove the ones that are now far away
+		for (; shown[0] < first; shown[0]++) {
+			list.firstChild.remove();
+		}
+		for (; shown[1] > last; shown[1]--) {
+			list.lastChild.remove();
+		}
+		list.insertAdjacentHTML('afterbegin', html(first, shown[0]));
+		list.insertAdjacentHTML('beforeend', html(shown[1], last));
+	} else {
+		return;
+	}
+	list.shownItems = [first, last];
+	list.style.paddingTop = first * QUEUE_ITEM_REM + 'rem';
+	list.style.paddingBottom = (count - last) * QUEUE_ITEM_REM + 'rem';
+}
+
+function queueItemHeight() {
+	return QUEUE_ITEM_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
 }
 
 // Update radio cover
@@ -2842,12 +2810,15 @@ function customScroll(list, itemNum, speed) {
 // Put a Queue item in the middle of the list: previous tracks above it, next tracks below it
 function centerQueueItem(container, itemNum, speed) {
 	var box = $(container)[0];
-	var item = $(container + ' ul li')[itemNum];
-	if (!item || !box.clientHeight) {
+	var index = GLOBAL.queueList.indexOf(itemNum);
+	if (index == -1 || !box.clientHeight) {
 		return;
 	}
-	var top = item.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-	$(box).scrollTo(Math.max(0, top - (box.clientHeight - item.offsetHeight) / 2), speed);
+	var height = queueItemHeight();
+	var top = Math.max(0, index * height - (box.clientHeight - height) / 2);
+	// Long distances are not animated, all items on the way would have to be added
+	$(box).scrollTo(top, Math.abs(top - box.scrollTop) > QUEUE_ITEMS * height ? 0 : speed);
+	showQueueItems($(box).find('ul')[0]);
 }
 
 // 'All music' menu item
@@ -2949,8 +2920,8 @@ $(document).on('click', '.context-menu a', function(e) {
 			break;
 		case 'track_info_playqueue':
 			var cmd = '';
-			if ($('#pq-' + (UI.dbEntry[0] + 1) + ' .pll2').html().substr(0, 2) == '<i') {
-				cmd = 'station_info';  // Has mic icon
+			if (isQueueStation(GLOBAL.playQueue[UI.dbEntry[0]])) {
+				cmd = 'station_info';
 			} else {
 				cmd = 'track_info';
 			}
@@ -2984,21 +2955,10 @@ $(document).on('click', '.context-menu a', function(e) {
 			$('#container-playqueue').scrollTo('max', 600);
 			break;
 		case 'playqueue_info':
-			var mins = 0;
-			var secs = 0;
-			var totalItems = 0
-			var totalTracks = 0;
-			$('#playqueue-list .playqueue-action').each(function() {
-				totalItems++;
-				var trackTime = $(this).text().trim();
-				if (trackTime.length > 0) {
-					var mmss = trackTime.split(':');
-					mins += parseInt(mmss[0]);
-					secs += parseInt(mmss[1]);
-					totalTracks++;
-				}
-			});
-			var totalTrackTime = formatSongTime((mins * 60) + secs);
+			var totalItems = GLOBAL.playQueue.length;
+			var times = GLOBAL.playQueue.map(function(item) {return parseInt(item.Time);}).filter(Boolean);
+			var totalTracks = times.length;
+			var totalTrackTime = formatSongTime(times.reduce(function(sum, time) {return sum + time;}, 0));
 
 			// Get most recent playlist added to Queue
 			$.getJSON('command/music-library.php?cmd=get_recent_playlist', function(data) {
@@ -3782,7 +3742,7 @@ $('#btn-preferences-update').click(function(e){
 	}
 
 	if (playqueueArtChange == true) {
-		renderPlayqueue(MPD.json['state']);
+		renderPlayqueue();
 	}
 
 	if (showNpIconChange == true) {
@@ -4645,14 +4605,6 @@ function lazyLode(view) {
 			selector = 'img.lazy-playlistview';
 			container = '#playlist-covers';
 			break;
-		case 'playqueue':
-			selector = 'img.lazy-playqueue';
-			container = '#playqueue';
-			break;
-		case 'cv-playqueue':
-			selector = 'img.lazy-playqueue';
-			container = '#cv-playqueue';
-			break;
 	}
 
 	if (selector && container) {
@@ -4944,8 +4896,7 @@ function setNpIcon() {
 
 	if (SESSION.json['show_npicon'] != 'None') {
 		if (typeof(MPD.json['song']) != 'undefined') {
-			$('.playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').removeClass('no-npicon');
-			$('.cv-playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').removeClass('no-npicon');
+			currentQueueItem().removeClass('no-npicon');
 			if (MPD.json['state'] == 'play') {
 				var mpdJsonOutput = SESSION.json['audioout'] == 'Bluetooth' ? '16/44.1 kHz, 2ch' : MPD.json['output'];
 				$('#ss-extra-metadata-output-format').text(mpdJsonOutput).addClass('ss-npicon');
@@ -4963,8 +4914,7 @@ function setNpIcon() {
 		}
 	} else {
 		if (typeof(MPD.json['song']) != 'undefined') {
-			$('.playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').addClass('no-npicon');
-			$('.cv-playqueue li:nth-child(' + (parseInt(MPD.json['song']) + 1) + ')').addClass('no-npicon');
+			currentQueueItem().addClass('no-npicon');
 			$('#ss-extra-metadata-output-format').removeClass('ss-npicon');
 		}
 		$('#songsList .lib-entry-song .songtrack').removeClass('lib-track-npicon');

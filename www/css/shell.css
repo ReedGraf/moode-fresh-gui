@@ -521,14 +521,14 @@ body.np #playbar .volume-step {display:inline-flex;}
 }
 
 /* Queue, in Now Playing and CoverView */
-.playqueue, .cv-playqueue {margin:0;list-style:none;counter-reset:item;}
-.playqueue.loaded:empty::before {content:"The queue is empty. Play something from the Library, Radio or Playlists.";display:block;padding:1rem .5rem;color:var(--mute);}
+#container-playqueue, #cv-playqueue {overflow-anchor:none;}
+.playqueue, .cv-playqueue {margin:0;list-style:none;}
+.playqueue.empty::before {content:"The queue is empty. Play something from the Library, Radio or Playlists.";display:block;padding:1rem .5rem;color:var(--mute);}
 .playqueue li, .cv-playqueue li {
-	counter-increment:item;
 	display:grid;
 	grid-template:"num thumb line1 action" 1fr "num thumb line2 action" 1fr / 2.2rem auto minmax(0, 1fr) auto;
 	column-gap:.75rem;
-	height:3.5rem;
+	height:3.5rem; /* QUEUE_ITEM_REM in playerlib.js */
 	padding:.4rem 0;
 	box-sizing:border-box;
 	border-radius:var(--btn-border-radius);
@@ -538,7 +538,7 @@ body.np #playbar .volume-step {display:inline-flex;}
 	content-visibility:auto;
 	contain-intrinsic-size:auto 3.5rem;
 }
-.playqueue li::before, .cv-playqueue li::before {content:counter(item);grid-area:num;align-self:center;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:.9em;}
+.playqueue li::before, .cv-playqueue li::before {content:attr(data-pos);grid-area:num;align-self:center;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:.9em;}
 .playqueue li.active, .cv-playqueue li.active {background:var(--line);box-shadow:inset 3px 0 var(--accent);}
 .playqueue li.active:not(.paused, .no-npicon)::before, .cv-playqueue li.active:not(.paused, .no-npicon)::before {color:transparent;background:var(--npicon) no-repeat right center;background-size:1.25em;}
 .playqueue-thumb {grid-area:thumb;align-self:center;width:2.7rem;height:2.7rem;}
