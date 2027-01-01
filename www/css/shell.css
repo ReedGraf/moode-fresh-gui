@@ -179,6 +179,8 @@ body.player .filter input:focus-visible {outline:none !important;}
 #header-icons .busy-spinner svg {width:24px;height:24px;stroke:var(--accent);}
 #header-icons .dropdown-menu {right:0;left:auto;max-height:calc(100dvh - var(--head-h) - var(--bar-h) - var(--nav-h) - .5rem);overflow:hidden auto;overscroll-behavior:contain;}
 #context-menus .dropdown-menu {box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:hidden auto;overscroll-behavior:contain;}
+:is(#context-menus, #header-icons) .dropdown-menu > li > a {padding:0 .75em;font-size:var(--pbfont);line-height:44px;} /* Same text size as the page */
+#context-menu-playback .dropdown-menu > li > a {padding-right:2.25em;} /* Room for the check marks */
 #clockradio-icon {position:static !important;margin:0 .5em;opacity:1;}
 @media (max-width:600px) {
 	#panel-header {gap:.5rem;}
